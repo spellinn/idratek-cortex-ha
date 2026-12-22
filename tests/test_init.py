@@ -241,3 +241,22 @@ async def test_light_level_push_and_cheatsheet(
     assert "`<Kitchen Humidity.Humidity Output=?>`" in sheet
     assert "`<Kitchen LightLevel.Light Level Output=?>`" in sheet
     assert "`<Kitchen LightLevel.Dark Output=?0>`" in sheet
+
+
+async def test_room_motion_button_pulses_port_and_rereads_room(
+    hass, mock_client, mock_config_entry, ports, monkeypatch
+) -> None:
+    monkeypatch.setattr("custom_components.idratek_cortex.coordinator.CONFIRM_DELAY", 0)
+    await _setup(hass, mock_config_entry)
+    assert hass.states.get("button.porch_clear_occupied") is None  # disabled by default
+    ports[("27", 2)] = type(ports[("27", 2)])(100.0, True)
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.porch_report_motion"}, blocking=True
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    mock_client.trigger.assert_awaited_with(
+        "Porch", "27", "Motion input and other PIR detectors", 0
+    )
+    assert hass.states.get("binary_sensor.porch").state == "on"

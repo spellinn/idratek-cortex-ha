@@ -97,6 +97,14 @@
         "name": "Dark"
       }
     },
+    "button": {
+      "report_motion": {
+        "name": "Report motion"
+      },
+      "clear_occupied": {
+        "name": "Clear occupied"
+      }
+    },
     "sensor": {
       "dewpoint": {
         "name": "Dew point"

@@ -12,6 +12,7 @@ Built against the Home Assistant developer documentation (Building integrations,
 | Light, HomeEasyLight | light (on/off) | 15 | 5 / 6 | Port 98 (RF association) is ignored |
 | OnOffLoad | switch (outlet) | 16 | 1 / 2 | Port 17 is inverted and not used |
 | Room | binary_sensor (occupancy) | 2 (occupied), 8 (delayed occupied) | read only | Port 8 is the delayed output and is a separate entity |
+| Room (inputs) | button: Report motion, Clear occupied (disabled by default) | 0, 15 | write only | See "Feeding Home Assistant motion into a Room" |
 | Motion | binary_sensor (motion) | 0 | read only | Long motion (3) and fault (99) are not read, to limit polling |
 | Door | binary_sensor (door) | 2 | read only | On means open; ports 0 and 1 are associations |
 | Temperature | sensor (temperature, °C) | 0 (Temperature Output) | read only | A value of -1000 (no source) shows as unknown; pushable with tag `<Name.Temperature Output=?>` |
@@ -69,6 +70,32 @@ Notes:
 - The older form `?id=<IDNumber>` in the URL, or a JSON body such as `{"Cortex_HAAPI":{"IDNumber":"27"}}`, still works. A push with no `id` refreshes every object.
 
 Cortex needs the Web Server and Cortex Mobile licences, the Web Server object enabled, and each object enabled for viewing, control and Web API (help: "Enabling Object API Access").
+
+## Feeding Home Assistant motion into a Room
+
+Each Room has a **Report motion** button. Pressing it pulses the room's "Motion input and other PIR detectors" port, so a Home Assistant sensor counts as one more motion detector. Cortex still decides occupancy and clears it after the room's "Occupied time-out". The occupancy output itself is not written.
+
+```yaml
+alias: Porch motion to Cortex
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.your_motion_sensor
+    to: "on"
+actions:
+  - repeat:
+      while:
+        - condition: state
+          entity_id: binary_sensor.your_motion_sensor
+          state: "on"
+      sequence:
+        - action: button.press
+          target:
+            entity_id: button.porch_report_motion
+        - delay: "00:01:00"
+```
+
+Keep the delay shorter than the room's time-out. Trigger from your Home Assistant sensor, not the Cortex occupancy entity, to avoid a loop. The request is `POST /api/v1/json/objects/<name>?<port description>=1`, confirmed on a live controller that answered the `/Ports/` form with HTTP 405.
 
 ## Commands
 

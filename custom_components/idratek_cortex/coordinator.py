@@ -173,10 +173,11 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
             current, ports={**current.ports, port: PortReading(value, state)}
         )
         self.async_set_updated_data({**self.data, object_id: updated})
-        self._schedule_confirm(object_id)
+        self.schedule_refresh(object_id)
         return True
 
-    def _schedule_confirm(self, object_id: str) -> None:
+    def schedule_refresh(self, object_id: str) -> None:
+        """Re-read one object shortly, giving Cortex logic time to run."""
         if (pending := self._confirm_tasks.pop(object_id, None)) is not None:
             pending.cancel()
         self._confirm_tasks[object_id] = self.config_entry.async_create_background_task(
