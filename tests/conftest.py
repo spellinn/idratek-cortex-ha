@@ -52,6 +52,19 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     """Enable loading of custom integrations in tests."""
 
 
+@pytest.fixture(autouse=True)
+def fail_on_ha_usage_reports(caplog):
+    """Fail a test if Home Assistant reports deprecated usage by the integration."""
+    yield
+    reports = [
+        record.getMessage()
+        for when in ("setup", "call")
+        for record in caplog.get_records(when)
+        if "Detected that custom integration 'idratek_cortex'" in record.getMessage()
+    ]
+    assert not reports, reports[0]
+
+
 @pytest.fixture
 def ports() -> dict:
     """Mutable copy of the fake Cortex port values."""

@@ -24,7 +24,9 @@ class CortexEntity(CoordinatorEntity[CortexCoordinator]):
         self._object = obj
         entry_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f"{entry_id}_{obj.object_id}_{key}"
-        hub = dr.async_get(coordinator.hass).async_get_device(identifiers={(DOMAIN, entry_id)})
+        hub = dr.async_get(coordinator.hass).async_get_device_by_identifier(
+            (DOMAIN, entry_id), entry_id
+        )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{entry_id}_{obj.object_id}")},
             manufacturer=MANUFACTURER,
