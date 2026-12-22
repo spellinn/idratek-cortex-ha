@@ -4,9 +4,16 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.idratek_cortex.api import CortexAuthError
+from custom_components.idratek_cortex.api import (
+    CortexApiError,
+    CortexAuthError,
+    CortexObject,
+    PortReading,
+)
+from custom_components.idratek_cortex.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
@@ -260,3 +267,75 @@ async def test_room_motion_button_pulses_port_and_rereads_room(
         "Porch", "27", "Motion input and other PIR detectors", 0
     )
     assert hass.states.get("binary_sensor.porch").state == "on"
+
+
+async def test_rescan_finds_new_renamed_and_removed_objects(
+    hass, mock_client, mock_config_entry, ports
+) -> None:
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data
+    objects = dict(mock_client.get_objects.return_value)
+    assert hass.states.get("binary_sensor.study") is None
+
+    objects["500"] = CortexObject("500", "Study", "Room", "Ground", {})
+    objects["130"] = CortexObject("130", "Garden light", "Light", "Ground", {})
+    del objects["257"]
+    mock_client.get_objects.return_value = objects
+    ports[("500", 2)] = PortReading(100.0, True)
+    ports[("500", 8)] = PortReading(100.0, True)
+
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": _rescan_button(hass, mock_config_entry)},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get("binary_sensor.study").state == "on"
+    assert hass.states.get("button.study_report_motion") is not None
+    assert hass.states.get("switch.extractor_fan").state == "unavailable"
+    await hass.services.async_call(
+        "light", "turn_on", {"entity_id": "light.outside_light"}, blocking=True
+    )
+    mock_client.trigger.assert_awaited_with("Garden light", "130", "Turn On", 5)
+    assert "500" in coordinator.objects
+
+
+async def test_periodic_rescan_skips_unreadable_object(
+    hass, mock_client, mock_config_entry, ports
+) -> None:
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data
+    objects = dict(mock_client.get_objects.return_value)
+    objects["501"] = CortexObject("501", "Loft", "Room", "Ground", {})
+    mock_client.get_objects.return_value = objects
+    read = mock_client.read_port.side_effect
+
+    async def _read(object_id, port):
+        if object_id == "501":
+            raise CortexApiError("not enabled")
+        return read(object_id, port)
+
+    mock_client.read_port.side_effect = _read
+    coordinator._next_scan = 0  # the 5 minute timer has expired
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert coordinator.last_update_success
+    assert hass.states.get("binary_sensor.loft") is None
+
+    mock_client.read_port.side_effect = read
+    ports[("501", 2)] = PortReading(0.0, False)
+    ports[("501", 8)] = PortReading(0.0, False)
+    coordinator._next_scan = 0
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.loft").state == "off"
+
+
+def _rescan_button(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "button", DOMAIN, f"{entry.entry_id}_rescan_objects"
+    )
+    assert entity_id
+    return entity_id

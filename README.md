@@ -59,6 +59,18 @@ Go to **Settings** > **Devices & services** > **Add integration** > **Idratek Co
 
 Your configuration and entities are kept. Updating from 2.5.0 or earlier to 2.5.1 removes the `async_get_device` deprecation warning.
 
+## New, renamed and removed objects
+
+From 2.6.0 the integration re-reads the Cortex object list every 5 minutes. To do it straight away, press **Rescan objects** on the Cortex device.
+
+- A new object of a supported type appears with its entities. No reload is needed.
+- A renamed object keeps its Home Assistant name, and commands use the new Cortex name.
+- A removed object's entities become unavailable. You can then delete its device.
+
+If a new object does not appear, check that its type is in the table above and that it allows viewing, control and Web API in Cortex. The log names objects that are listed but cannot be read. On 2.5.1 or earlier, reload the integration instead.
+
+To push a new object's changes instantly, add its entries in Cortex as described below.
+
 ## Instant updates from Cortex (recommended)
 
 Polling defaults to 60 seconds (option range 15 to 900). For immediate updates, Cortex calls back into Home Assistant using its Web API Client object. The integration options page (Settings, Devices and services, Idratek Cortex, Configure) lists the exact addresses to paste into Cortex: the address you are browsing with, your configured internal URL, and the IP address. Cortex is a Windows application and may not resolve `.local` names, so use the IP address entry if a name fails.
@@ -137,7 +149,6 @@ All requests use HTTP Basic authentication and the `/api/v1/json/...` form of th
 
 ## Known limitations
 
-- Objects are read once at setup. Reload the integration after adding objects in Cortex.
 - HVAC mode is read from the `HVACMode` property; if the controller does not return it, the PaintString prefix (H, C, A, O) is used instead.
 - Analogue signal, macro, heat zone and AllLight/AllHVAC objects, and fault ports, are documented in the port data but not yet implemented as platforms.
 - Climate temperature properties are defined under both the legacy and the `native_` names; the legacy names stop working in Home Assistant 2027.11.

@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import CortexObject
 from .const import TYPE_HUMIDITY, TYPE_LIGHTLEVEL, TYPE_TEMPERATURE
 from .coordinator import CortexConfigEntry, CortexCoordinator
-from .entity import CortexEntity
+from .entity import CortexEntity, async_add_object_entities
 
 PARALLEL_UPDATES = 0  # read only
 
@@ -84,11 +84,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Create sensors for Temperature, Humidity and LightLevel objects."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        CortexSensor(coordinator, obj, description)
-        for obj in coordinator.objects.values()
-        for description in DESCRIPTIONS.get(obj.type, ())
+    async_add_object_entities(
+        entry,
+        async_add_entities,
+        lambda coordinator, obj: [
+            CortexSensor(coordinator, obj, description)
+            for description in DESCRIPTIONS.get(obj.type, ())
+        ],
     )
 
 

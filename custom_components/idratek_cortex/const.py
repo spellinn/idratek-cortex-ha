@@ -133,3 +133,6 @@ PUSH_PORTS: dict[str, tuple[tuple[int, str], ...]] = {
 DECIMAL_PUSH_PORTS = frozenset({(TYPE_TEMPERATURE, 0), (TYPE_HUMIDITY, 0), (TYPE_LIGHTLEVEL, 0)})
 
 SUPPORTED_TYPES = frozenset(READ_PORTS)
+
+# How often the Cortex object list is re-read to find added, renamed or removed objects.
+OBJECT_SCAN_INTERVAL = 300  # seconds

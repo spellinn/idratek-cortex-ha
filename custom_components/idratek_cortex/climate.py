@@ -24,7 +24,7 @@ from .const import (
     TYPE_HVAC,
 )
 from .coordinator import CortexConfigEntry
-from .entity import CortexEntity
+from .entity import CortexEntity, async_add_object_entities
 from .light import _command_error
 
 PARALLEL_UPDATES = 1
@@ -52,11 +52,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Create a thermostat for each HVAC object."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        CortexClimate(coordinator, obj)
-        for obj in coordinator.objects.values()
-        if obj.type == TYPE_HVAC
+    async_add_object_entities(
+        entry,
+        async_add_entities,
+        lambda coordinator, obj: (
+            [CortexClimate(coordinator, obj)] if obj.type == TYPE_HVAC else []
+        ),
     )
 
 

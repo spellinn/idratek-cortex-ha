@@ -13,7 +13,7 @@ from homeassistant.util.color import brightness_to_value, value_to_brightness
 from .api import CortexConnectionError, CortexError, CortexObject
 from .const import DOMAIN, LIGHT_TYPES, SwitchedPorts
 from .coordinator import CortexConfigEntry, CortexCoordinator
-from .entity import CortexEntity
+from .entity import CortexEntity, async_add_object_entities
 
 PARALLEL_UPDATES = 1
 BRIGHTNESS_SCALE = (1, 100)
@@ -25,11 +25,14 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Create a light for each supported Cortex lighting object."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        CortexLight(coordinator, obj, LIGHT_TYPES[obj.type])
-        for obj in coordinator.objects.values()
-        if obj.type in LIGHT_TYPES
+    async_add_object_entities(
+        entry,
+        async_add_entities,
+        lambda coordinator, obj: (
+            [CortexLight(coordinator, obj, LIGHT_TYPES[obj.type])]
+            if obj.type in LIGHT_TYPES
+            else []
+        ),
     )
 
 

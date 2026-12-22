@@ -103,6 +103,9 @@
       },
       "clear_occupied": {
         "name": "Clear occupied"
+      },
+      "rescan_objects": {
+        "name": "Rescan objects"
       }
     },
     "sensor": {

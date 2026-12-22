@@ -24,6 +24,7 @@ from .const import (
     DOMAIN,
     HVAC_MODE_PROPERTY,
     LOGGER,
+    OBJECT_SCAN_INTERVAL,
     READ_PORTS,
     SUPPORTED_TYPES,
     TYPE_HVAC,
@@ -74,9 +75,11 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         self.client = client
         self.objects: dict[str, CortexObject] = {}
         self._confirm_tasks: dict[str, asyncio.Task[None]] = {}
+        self._next_scan = 0.0
+        self._unreadable: set[str] = set()
 
     async def _async_setup(self) -> None:
-        """Load the object list once; runs before the first refresh."""
+        """Load the object list; runs before the first refresh."""
         try:
             all_objects = await self.client.get_objects()
         except CortexAuthError as err:
@@ -91,12 +94,54 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         self.objects = {
             oid: obj for oid, obj in all_objects.items() if obj.type in SUPPORTED_TYPES
         }
+        self._next_scan = self.hass.loop.time() + OBJECT_SCAN_INTERVAL
         LOGGER.debug(
             "Cortex exposes %d objects, %d supported", len(all_objects), len(self.objects)
         )
 
+    async def async_scan_objects(self) -> None:
+        """Re-read the object list to pick up added, renamed or removed objects.
+
+        A new object is only added once its ports can be read, so a half
+        configured object in Cortex cannot break updates for everything else.
+        """
+        self._next_scan = self.hass.loop.time() + OBJECT_SCAN_INTERVAL
+        found = {
+            oid: obj
+            for oid, obj in (await self.client.get_objects()).items()
+            if obj.type in SUPPORTED_TYPES
+        }
+        if not found:
+            return  # an empty reply is more likely a fault than a deleted house
+        for oid in [oid for oid in found if oid not in self.objects]:
+            try:
+                await self._read_object(found[oid])
+            except CortexError as err:
+                if oid not in self._unreadable:
+                    self._unreadable.add(oid)
+                    LOGGER.warning(
+                        "New Cortex object %s (%s) cannot be read yet; check its "
+                        "Web API access: %s",
+                        found[oid].name,
+                        oid,
+                        err,
+                    )
+                del found[oid]
+            else:
+                self._unreadable.discard(oid)
+        self.objects = found
+
     async def _async_update_data(self) -> dict[str, CortexObjectState]:
         """Fetch the ports we care about for every supported object."""
+        if self.hass.loop.time() >= self._next_scan:
+            try:
+                await self.async_scan_objects()
+            except CortexAuthError as err:
+                raise ConfigEntryAuthFailed(
+                    translation_domain=DOMAIN, translation_key="invalid_auth"
+                ) from err
+            except CortexError as err:
+                LOGGER.debug("Object scan failed, keeping the current list: %s", err)
         try:
             async with asyncio.TaskGroup() as group:
                 tasks = {

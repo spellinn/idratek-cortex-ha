@@ -11,7 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import CortexError, CortexObject
 from .const import SWITCH_TYPES, SwitchedPorts
 from .coordinator import CortexConfigEntry, CortexCoordinator
-from .entity import CortexEntity
+from .entity import CortexEntity, async_add_object_entities
 from .light import _command_error
 
 PARALLEL_UPDATES = 1
@@ -23,11 +23,14 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Create a switch for each OnOffLoad."""
-    coordinator = entry.runtime_data
-    async_add_entities(
-        CortexSwitch(coordinator, obj, SWITCH_TYPES[obj.type])
-        for obj in coordinator.objects.values()
-        if obj.type in SWITCH_TYPES
+    async_add_object_entities(
+        entry,
+        async_add_entities,
+        lambda coordinator, obj: (
+            [CortexSwitch(coordinator, obj, SWITCH_TYPES[obj.type])]
+            if obj.type in SWITCH_TYPES
+            else []
+        ),
     )
 
 
