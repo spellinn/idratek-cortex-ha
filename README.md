@@ -24,11 +24,40 @@ Temperatures are plain degrees Celsius (for example 22.78), not tenths. A coolin
 
 ## Install
 
-1. Copy `custom_components/idratek_cortex` into `<config>/custom_components/` (or add this repository to HACS as a custom repository).
-2. Restart Home Assistant.
-3. Settings, Devices and services, Add integration, Idratek Cortex. Enter host, port and the Web API username and password. The connection is tested before the entry is created.
+Needs Home Assistant 2026.10.0 or later. Use version 2.5.1 or later.
 
-Cortex prerequisites: Web Server and Cortex Mobile licences, the Web Server object enabled, a user authorised for the Web API, and each object to expose set to allow viewing, control and Web API.
+On the Cortex side you need the Web Server and Cortex Mobile licences, the Web Server object enabled, a user authorised for the Web API, and each object you want in Home Assistant set to allow viewing, control and Web API.
+
+### Home Assistant 2026.11 or later (Marketplace)
+
+The built-in [Marketplace](https://www.home-assistant.io/integrations/marketplace/) replaces HACS.
+
+1. Go to **Settings** > **Marketplace** and accept the warning if asked.
+2. Select **Add from link**, enter `https://github.com/spellinn/idratek-cortex-ha`, then select **Add**. Connect GitHub if asked.
+3. Open **Idratek Cortex** in the list and select **Install**.
+4. Restart Home Assistant if a repair asks you to.
+
+### Home Assistant 2026.10 (HACS)
+
+1. In HACS, open the three dots menu and select **Custom repositories**.
+2. Add `https://github.com/spellinn/idratek-cortex-ha` with type **Integration**.
+3. Open **Idratek Cortex**, select **Download**, then restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/idratek_cortex` from the [latest release](https://github.com/spellinn/idratek-cortex-ha/releases/latest) into `<config>/custom_components/`, then restart Home Assistant.
+
+### Set up
+
+Go to **Settings** > **Devices & services** > **Add integration** > **Idratek Cortex**. Enter the host, port and Web API username and password. The connection is tested before the entry is created.
+
+## Update
+
+- **Marketplace:** install the update from **Settings** > **Updates**, then restart Home Assistant. Custom repositories are checked every 48 hours with GitHub connected.
+- **HACS:** open Idratek Cortex, select **Update information** from the three dots menu, then **Redownload**, and restart Home Assistant.
+- **Manual:** replace the `idratek_cortex` folder and restart Home Assistant.
+
+Your configuration and entities are kept. Updating from 2.5.0 or earlier to 2.5.1 removes the `async_get_device` deprecation warning.
 
 ## Instant updates from Cortex (recommended)
 
@@ -124,10 +153,5 @@ Enable debug logging for `custom_components.idratek_cortex`, or download diagnos
 pip install homeassistant pytest-homeassistant-custom-component
 pytest
 ```
-
-## Install with HACS
-
-1. HACS, menu, Custom repositories, add `https://github.com/spellinn/idratek-cortex-ha` with category Integration.
-2. Download Idratek Cortex, restart Home Assistant, then add the integration from Settings, Devices and services.
 
 The integration protocol and port mapping are based on the [HAAPICortex guide](https://github.com/JonaZ80/HAAPICortex).
