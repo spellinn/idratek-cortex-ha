@@ -24,5 +24,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: pip install homeassistant pytest-homeassistant-custom-component
+      # The test helper pins the matching Home Assistant release, so do not install homeassistant separately.
+      - run: pip install pytest-homeassistant-custom-component
+      # Hold the Bluetooth libraries at the versions this Home Assistant release was built with.
+      - run: |
+          constraints=$(python -c 'import homeassistant, os; print(os.path.join(os.path.dirname(homeassistant.__file__), "package_constraints.txt"))')
+          grep -E '^(bleak|habluetooth)==' "$constraints" > /tmp/pins.txt
+          pip install -r /tmp/pins.txt
       - run: pytest
