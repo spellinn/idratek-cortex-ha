@@ -116,5 +116,27 @@
         "name": "Dew point"
       }
     }
+  },
+  "services": {
+    "dim_up": {
+      "name": "Dim up",
+      "description": "Raises a Cortex dimmer from its current level. A light that is off comes on at the step level.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How much to raise the level, in percent."
+        }
+      }
+    },
+    "dim_down": {
+      "name": "Dim down",
+      "description": "Lowers a Cortex dimmer from its current level, stopping at 1%. A light that is off stays off.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How much to lower the level, in percent."
+        }
+      }
+    }
   }
 }

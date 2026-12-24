@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util.color import brightness_to_value, value_to_brightness
 
-from .api import CortexConnectionError, CortexError, CortexObject
+from .api import CortexApiError, CortexConnectionError, CortexError, CortexObject
 from .const import DOMAIN, LIGHT_TYPES, SwitchedPorts
 from .coordinator import CortexConfigEntry, CortexCoordinator
 from .entity import CortexEntity, async_add_object_entities
@@ -102,6 +102,47 @@ class CortexLight(CortexEntity, LightEntity):
         except CortexError as err:
             raise _command_error(err, self._object.name) from err
         await self.coordinator.async_confirm_command(self._object.object_id)
+
+    async def async_dim_up(self, step: int) -> None:
+        """Raise the level by a step; a light that is off comes on at that step."""
+        await self._async_dim(step)
+
+    async def async_dim_down(self, step: int) -> None:
+        """Lower the level by a step, stopping at 1%; does nothing when off."""
+        await self._async_dim(-step)
+
+    async def _async_dim(self, change: int) -> None:
+        """Step the level, starting from what Cortex reports now."""
+        ports = self._ports
+        if ports.level is None or ports.set_level is None:
+            return  # an on/off light has no level, as with light.turn_on brightness
+        client = self.coordinator.client
+        object_id = self._object.object_id
+        try:
+            # Read first: a change made in Cortex may not have been polled yet.
+            is_on = (await client.read_port(object_id, ports.state)).state
+            value = (await client.read_port(object_id, ports.level)).value
+            if value is None:
+                raise CortexApiError("the current level could not be read")
+            level = round(value) if is_on else 0
+            if change > 0:
+                target = min(100, level + change)
+            else:
+                # Cortex can hold a light "on" at 0%, so stop at 1%.
+                target = max(min(level, 1), level + change)
+            if target != level:
+                await client.write_port_value(
+                    object_id,
+                    ports.set_level,
+                    target,
+                    name=self._object.name,
+                    description=ports.set_level_desc,
+                )
+                if not is_on:
+                    await client.trigger(self._object.name, object_id, ports.on_desc, ports.on)
+        except CortexError as err:
+            raise _command_error(err, self._object.name) from err
+        await self.coordinator.async_confirm_command(object_id)
 
 
 def _command_error(err: CortexError, name: str) -> HomeAssistantError:

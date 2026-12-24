@@ -17,6 +17,7 @@ DEFAULT_SCAN_INTERVAL = 60  # seconds; webhooks give near-instant updates
 MIN_SCAN_INTERVAL = 15
 MAX_SCAN_INTERVAL = 900
 REQUEST_TIMEOUT = 15
+DEFAULT_DIM_STEP = 10  # percent, the same step as Cortex's own dimmer inputs
 MAX_CONCURRENT_REQUESTS = 4
 
 # Cortex convention: -1000 means "not configured / disabled".

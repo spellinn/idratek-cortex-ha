@@ -21,6 +21,7 @@ from custom_components.idratek_cortex.push import (
 )
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -500,3 +501,65 @@ async def test_push_list_button_creates_notification(
     assert "key `Lounge_lights` value `<Lounge lights.Set Level (Output)=?0>`" in message
     assert "key `Kitchen_Motion` value `<Kitchen Motion.Output=?0>`" in message
     assert create.call_args.kwargs["title"] == "Cortex push setup list"
+
+
+def _dim(hass, action: str, entity_id: str = "light.lounge_lights", **data):
+    return hass.services.async_call(
+        DOMAIN, action, {"entity_id": entity_id, **data}, blocking=True
+    )
+
+
+@pytest.mark.parametrize(
+    ("action", "level", "data", "expected"),
+    [
+        ("dim_up", 40.0, {}, 50),
+        ("dim_down", 40.0, {}, 30),
+        ("dim_up", 95.0, {}, 100),
+        ("dim_down", 5.0, {}, 1),
+        ("dim_up", 40.0, {"step": 25}, 65),
+        ("dim_up", 100.0, {}, None),
+        ("dim_down", 1.0, {}, None),
+        ("dim_down", 0.0, {}, None),
+    ],
+)
+async def test_dim_steps_from_the_level_in_cortex_now(
+    hass, mock_client, mock_config_entry, ports, action, level, data, expected
+) -> None:
+    await _setup(hass, mock_config_entry)
+    ports[("178", 13)] = PortReading(level, True)  # changed in Cortex, not yet polled
+
+    await _dim(hass, action, **data)
+
+    if expected is None:
+        mock_client.write_port_value.assert_not_called()
+    else:
+        assert mock_client.write_port_value.call_args.args == ("178", 10, expected)
+    mock_client.trigger.assert_not_called()
+
+
+async def test_dim_when_off(hass, mock_client, mock_config_entry, ports) -> None:
+    await _setup(hass, mock_config_entry)
+    ports[("178", 15)] = PortReading(0.0, False)
+    ports[("178", 13)] = PortReading(0.0, False)
+
+    await _dim(hass, "dim_down")
+    mock_client.write_port_value.assert_not_called()
+    mock_client.trigger.assert_not_called()
+
+    await _dim(hass, "dim_up")
+    assert mock_client.write_port_value.call_args.args == ("178", 10, 10)
+    mock_client.trigger.assert_called_once_with("Lounge lights", "178", "Turn On", 5)
+
+
+async def test_dim_ignores_on_off_lights_and_reports_errors(
+    hass, mock_client, mock_config_entry
+) -> None:
+    await _setup(hass, mock_config_entry)
+
+    await _dim(hass, "dim_up", "light.outside_light")
+    mock_client.write_port_value.assert_not_called()
+    mock_client.trigger.assert_not_called()
+
+    mock_client.write_port_value.side_effect = CortexApiError("refused")
+    with pytest.raises(HomeAssistantError):
+        await _dim(hass, "dim_up")

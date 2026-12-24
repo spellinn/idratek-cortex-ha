@@ -121,6 +121,40 @@ If a new object does not appear, check that its type is in the table above and t
 
 To push a new object's changes instantly, add its entries in Cortex as described below.
 
+## Dimming actions
+
+From 2.8.0, Cortex dimmers have two actions that step the level up or down, like a pair of wall buttons.
+
+| Action | What it does |
+|---|---|
+| `idratek_cortex.dim_up` | Raises the current level by the step, up to 100%. A light that is off comes on at the step level. |
+| `idratek_cortex.dim_down` | Lowers the current level by the step, stopping at 1%. A light that is off stays off. |
+
+`step` is optional, in percent, and defaults to 10. Each call reads the level from Cortex first, so a change made at a wall switch is picked up even if Home Assistant has not polled it yet. On/off lights are ignored.
+
+```yaml
+action: idratek_cortex.dim_up
+target:
+  entity_id: light.toilet_lights
+data:
+  step: 10
+```
+
+For a dashboard button:
+
+```yaml
+type: button
+name: Dim up
+icon: mdi:brightness-7
+tap_action:
+  action: perform-action
+  perform_action: idratek_cortex.dim_up
+  target:
+    entity_id: light.toilet_lights
+```
+
+As with brightness set from Home Assistant, the new level becomes the dimmer's Cortex "On Level".
+
 ## Instant updates from Cortex (recommended)
 
 Without this, a change made in Cortex shows in Home Assistant at the next poll (60 seconds by default, option range 15 to 900). With it, Cortex calls Home Assistant as soon as something changes, using its Web API Client object.

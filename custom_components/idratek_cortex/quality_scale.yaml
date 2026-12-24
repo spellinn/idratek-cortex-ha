@@ -1,14 +1,14 @@
 # https://contributors.home-assistant.io/core/quality-scale/rules/
 rules:
   # Bronze
-  action-setup: {status: exempt, comment: No custom service actions.}
+  action-setup: done
   appropriate-polling: done
   brands: done
   common-modules: done
   config-flow-test-coverage: done
   config-flow: done
   dependency-transparency: {status: exempt, comment: No third-party requirements.}
-  docs-actions: {status: exempt, comment: No custom service actions.}
+  docs-actions: done
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions: done

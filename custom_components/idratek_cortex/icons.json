@@ -1,0 +1,10 @@
+{
+  "services": {
+    "dim_up": {
+      "service": "mdi:brightness-7"
+    },
+    "dim_down": {
+      "service": "mdi:brightness-5"
+    }
+  }
+}

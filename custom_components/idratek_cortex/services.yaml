@@ -1,0 +1,28 @@
+dim_up:
+  target:
+    entity:
+      integration: idratek_cortex
+      domain: light
+  fields:
+    step:
+      required: false
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+dim_down:
+  target:
+    entity:
+      integration: idratek_cortex
+      domain: light
+  fields:
+    step:
+      required: false
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
