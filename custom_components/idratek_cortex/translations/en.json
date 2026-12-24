@@ -61,7 +61,7 @@
     "step": {
       "init": {
         "title": "Idratek Cortex options",
-        "description": "**Instant updates from Cortex (recommended)**\n\nOne Web API Client entry can carry every value you want pushed.\n\n1. In Cortex, open a Web API Client object, tick Allow sending of messages and choose Add.\n2. Description: `HA push`. HTTP method: `GET`. ContentType: `application/json`. Leave basic authentication unticked.\n3. URL (paste one, with nothing added after it):\n\n{webhook_urls}\n\n4. URL Key List: add one row for each value you want, using the key and tag listed below.\n5. Connect each listed output port to the entry's `Send` port.\n\nEvery time one of them changes, Cortex sends all the listed values and Home Assistant applies the ones that differ. You can add rows a few at a time.\n\n{push_objects}\n\nTags use the object's current name, so update them if you rename an object. For HVAC, use a separate entry with `?id=` and the object number on the end of the URL. Only requests from your local network are accepted. If Cortex cannot resolve a `.local` name, use the IP address.",
+        "description": "**Instant updates from Cortex (recommended)**\n\nOne Web API Client entry can carry every value you want pushed.\n\n1. In Cortex, open a Web API Client object, tick Allow sending of messages and choose Add.\n2. Description: `HA push`. HTTP method: `GET`. ContentType: `application/json`. Leave basic authentication unticked.\n3. URL (paste one, with nothing added after it):\n\n{webhook_urls}\n\n4. URL Key List: add one row for each value you want, using the key and tag listed below. The **Create push setup list** button on the Cortex device posts the same list as a notification.\n5. Connect each listed output port to the entry's `Send` port.\n\nEvery time one of them changes, Cortex sends all the listed values and Home Assistant applies the ones that differ. You can add rows a few at a time.\n\n{push_objects}\n\nKeys and tags use the object's current name, so update both if you rename an object. For HVAC, use a separate entry with `?id=` and the object number on the end of the URL. Only requests from your local network are accepted. If Cortex cannot resolve a `.local` name, use the IP address.",
         "data": {
           "scan_interval": "Polling interval (seconds)"
         },
@@ -106,6 +106,9 @@
       },
       "rescan_objects": {
         "name": "Rescan objects"
+      },
+      "push_setup_list": {
+        "name": "Create push setup list"
       }
     },
     "sensor": {

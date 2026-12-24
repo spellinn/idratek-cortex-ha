@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from unittest.mock import patch
+
 import pytest
 
 from custom_components.idratek_cortex.api import (
@@ -11,10 +14,17 @@ from custom_components.idratek_cortex.api import (
     PortReading,
 )
 from custom_components.idratek_cortex.const import DOMAIN
+from custom_components.idratek_cortex.push import (
+    name_aliases,
+    normalise_key,
+    push_cheatsheet,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from .conftest import OBJECTS
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -241,9 +251,9 @@ async def test_options_cheatsheet_lists_objects(hass, mock_client, mock_config_e
     await _setup(hass, mock_config_entry)
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     sheet = result["description_placeholders"]["push_objects"]
-    assert "Porch (Room): key `27_2`, value `<Porch.Occupied state output=?0>`" in sheet
-    assert "key `178_13`, value `<Lounge lights.Set Level (Output)=?0>`" in sheet
-    assert "178_15" not in sheet  # a dimmer's level is enough
+    assert "key `Porch` value `<Porch.Occupied state output=?0>`" in sheet
+    assert "key `Lounge_lights` value `<Lounge lights.Set Level (Output)=?0>`" in sheet
+    assert "Lounge lights.Set On" not in sheet  # a dimmer's level is enough
 
 
 async def test_temperature_push_and_missing_source(
@@ -403,3 +413,90 @@ def _rescan_button(hass: HomeAssistant, entry: MockConfigEntry) -> str:
     )
     assert entity_id
     return entity_id
+
+
+async def test_push_accepts_object_names(
+    hass, hass_client_no_auth, mock_client, mock_config_entry, ports, caplog
+) -> None:
+    """Keys can be object names, with underscores or spaces, in any case."""
+    await _setup(hass, mock_config_entry)
+    http = await hass_client_no_auth()
+    hook = f"/api/webhook/idratek_cortex_{mock_config_entry.entry_id}"
+
+    ports[("178", 13)] = PortReading(40.0, False)
+    ports[("110", 0)] = PortReading(0.0, False)
+    ports[("27", 8)] = PortReading(100.0, True)
+    await http.get(
+        hook,
+        params={
+            "Lounge_lights": "40",
+            "kitchen motion": "0",
+            "Porch.Delayed_occupied_state_output": "100",
+            "Lounge_lihgts": "1",
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get("light.lounge_lights").attributes["brightness"] == 102
+    assert hass.states.get("binary_sensor.kitchen_motion").state == "off"
+    assert hass.states.get("binary_sensor.porch_occupied_delayed").state == "on"
+    assert "'lounge_lihgts' does not match any object" in caplog.text
+
+
+async def test_ambiguous_names_fall_back_to_numbers(
+    hass, mock_client, mock_config_entry
+) -> None:
+    """Duplicate or URL-unsafe names are listed with number keys."""
+    mock_client.get_objects.return_value = {
+        **OBJECTS,
+        "131": CortexObject("131", "outside_light", "Light", "Ground", {}),
+        "132": CortexObject("132", "Bed & Bath", "Light", "Ground", {}),
+    }
+    mock_client.read_port.side_effect = lambda oid, port: PortReading(0.0, False)
+    mock_client.get_properties.return_value = {"IDNumber": "42", "HVACMode": "0"}
+    await _setup(hass, mock_config_entry)
+
+    sheet = push_cheatsheet(mock_config_entry.runtime_data)
+
+    assert "key `130_15` value `<Outside light.Set On (Output)=?0>`" in sheet
+    assert "key `131_15`" in sheet
+    assert "key `132_15` value `<Bed & Bath.Set On (Output)=?0>`" in sheet
+    assert name_aliases(mock_config_entry.runtime_data)["outside light"] is None
+
+
+async def test_every_listed_key_resolves_to_its_own_port(
+    hass, mock_client, mock_config_entry
+) -> None:
+    """What the list tells the user to type is what the webhook understands."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data
+    aliases = name_aliases(coordinator)
+    by_name = {obj.name: oid for oid, obj in coordinator.objects.items()}
+
+    rows = re.findall(r"key `([^`]+)` value `<([^.]+)\.", push_cheatsheet(coordinator))
+
+    assert rows
+    for key, name in rows:
+        assert aliases[normalise_key(key)][0] == by_name[name]
+
+
+async def test_push_list_button_creates_notification(
+    hass, mock_client, mock_config_entry
+) -> None:
+    await _setup(hass, mock_config_entry)
+
+    with patch(
+        "custom_components.idratek_cortex.button.persistent_notification.async_create"
+    ) as create:
+        await hass.services.async_call(
+            "button",
+            "press",
+            {"entity_id": "button.cortex_192_168_50_61_create_push_setup_list"},
+            blocking=True,
+        )
+
+    message = create.call_args.args[1]
+    assert f"/api/webhook/idratek_cortex_{mock_config_entry.entry_id}" in message
+    assert "key `Lounge_lights` value `<Lounge lights.Set Level (Output)=?0>`" in message
+    assert "key `Kitchen_Motion` value `<Kitchen Motion.Output=?0>`" in message
+    assert create.call_args.kwargs["title"] == "Cortex push setup list"

@@ -92,16 +92,26 @@ In Cortex (steps from the Cortex help, "Web API Client Object"):
 5. Open the object you want pushed and connect its output port to the entry's `Send` event port, using Filter Global and Object Web API Client.
 6. Repeat for each object. The Web API Client cannot tell the receiver which object called it, so every object needs its own entry (and every port, if you send values).
 
-### Fewest entries: one entry for many values (v2.6.3)
+### Fewest entries: one entry for many values
 
-Add one entry with the plain webhook URL and, in the URL Key List, one row per value: the key is `<IDNumber>_<port>` and the value is a tag.
+Add one entry with the plain webhook URL and, in the URL Key List, one row per value: the key names the object and the value is a tag.
 
 | Key | Value |
 |---|---|
-| `172_13` | `<Toilet lights.Set Level (Output)=?0>` |
-| `110_0` | `<Kitchen Motion.Output=?0>` |
+| `Toilet_lights` | `<Toilet lights.Set Level (Output)=?0>` |
+| `Kitchen_Motion` | `<Kitchen Motion.Output=?0>` |
+| `Porch.Delayed_occupied_state_output` | `<Porch.Delayed occupied state output=?0>` |
 
-Connect each of those output ports to the same entry's `Send` port. Any change sends all the values, and Home Assistant applies the ones that differ, then confirms those objects with a read. A dimmer needs only its level (port 13), because 0 means off. The options page lists the key and tag for every pushable object.
+Press **Create push setup list** on the Cortex device (v2.7.0) to get every key and tag for your installation as a notification, grouped by type. The options page shows the same list.
+
+Connect each output named in a value to the same entry's `Send` port. Any change sends all the values, and Home Assistant applies the ones that differ, then confirms those objects with a read. A dimmer needs only its level, because 0 means off.
+
+Key rules:
+
+- The object's name is enough. Add `.` and the port description only for a second port, such as a room's delayed occupancy.
+- Underscores and spaces are treated alike, and case is ignored.
+- Number keys, `<IDNumber>_<port>` such as `172_13`, still work. The list uses them when a name is shared by two objects or contains characters a URL key cannot carry.
+- A key that matches nothing is logged once as a warning.
 
 ### Alternative: one entry per object
 
@@ -117,14 +127,14 @@ The Cortex API Client supports tags in URL Key List values. Right-click the Valu
 | `port` | the output port number, typed as a number |
 | `value` | a tag such as `<Porch.Occupied state output=?0>` |
 
-Home Assistant applies the pushed value immediately, then reads the port from Cortex about 2 seconds later and keeps whatever Cortex reports. If the value is missing or cannot be parsed, or the port is not a known output, the object is simply re-read. The options page lists the exact `id`, `port` and tag for every pushable object in your system.
+Home Assistant applies the pushed value immediately, then reads the port from Cortex about 2 seconds later and keeps whatever Cortex reports. If the value is missing or cannot be parsed, or the port is not a known output, the object is simply re-read. The setup list gives the tag for every pushable object in your system.
 
 Pushable ports: Room 2 and 8, Temperature 0, Humidity 0 and LightLevel 0 (use `=?` rather than `=?0` so the decimals are kept), LightLevel 1 (Dark, `=?0`), Motion 0, Door 2, Light and HomeEasyLight 15, OnOffLoad 16, Dimmer 15 and 13. HVAC objects send `id` only, so Home Assistant re-reads the thermostat. HVAC temperatures stay on polling.
 
 Notes:
 
 - Tags are documented for the URL Key List and Parameter List values. They are not confirmed to work inside the URL field itself, so keep the URL plain.
-- A tag refers to the object by name. If you rename an object in Cortex, the tag breaks, while the `id` stays stable.
+- Tags and name keys refer to the object by name. If you rename an object in Cortex, update both; the `id` stays stable.
 - The older form `?id=<IDNumber>` in the URL, or a JSON body such as `{"Cortex_HAAPI":{"IDNumber":"27"}}`, still works. A push with no `id` refreshes every object.
 
 Cortex needs the Web Server and Cortex Mobile licences, the Web Server object enabled, and each object enabled for viewing, control and Web API (help: "Enabling Object API Access").

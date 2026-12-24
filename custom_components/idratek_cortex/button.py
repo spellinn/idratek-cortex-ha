@@ -1,9 +1,10 @@
-"""Button platform: feed motion into Cortex Room objects."""
+"""Button platform: hub actions, and feeding motion into Cortex Room objects."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from homeassistant.components import persistent_notification
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -16,6 +17,7 @@ from .const import DOMAIN, TYPE_ROOM
 from .coordinator import CortexConfigEntry, CortexCoordinator
 from .entity import CortexEntity, async_add_object_entities
 from .light import _command_error
+from .push import push_setup_message
 
 PARALLEL_UPDATES = 1
 
@@ -51,8 +53,10 @@ async def async_setup_entry(
     entry: CortexConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create the hub rescan button and the buttons for each Room."""
-    async_add_entities([CortexRescanButton(entry.runtime_data)])
+    """Create the hub buttons and the buttons for each Room."""
+    async_add_entities(
+        [CortexRescanButton(entry.runtime_data), CortexPushListButton(entry.runtime_data)]
+    )
     async_add_object_entities(
         entry,
         async_add_entities,
@@ -64,24 +68,52 @@ async def async_setup_entry(
     )
 
 
-class CortexRescanButton(CoordinatorEntity[CortexCoordinator], ButtonEntity):
-    """Re-read the Cortex object list now, instead of waiting for the next scan."""
+class CortexHubButton(CoordinatorEntity[CortexCoordinator], ButtonEntity):
+    """A button on the Cortex hub device."""
 
     _attr_has_entity_name = True
-    _attr_translation_key = "rescan_objects"
-    _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator: CortexCoordinator) -> None:
+    def __init__(self, coordinator: CortexCoordinator, key: str) -> None:
         """Attach the button to the Cortex hub device."""
         super().__init__(coordinator)
         entry_id = coordinator.config_entry.entry_id
-        self._attr_unique_id = f"{entry_id}_rescan_objects"
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{entry_id}_{key}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry_id)})
 
     @property
     def available(self) -> bool:
         """Stay usable after a failed update."""
         return True
+
+
+class CortexPushListButton(CortexHubButton):
+    """Post the URL, keys and tags for instant updates as a notification."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: CortexCoordinator) -> None:
+        """Initialise the button."""
+        super().__init__(coordinator, "push_setup_list")
+
+    async def async_press(self) -> None:
+        """Create or replace the notification."""
+        persistent_notification.async_create(
+            self.hass,
+            push_setup_message(self.hass, self.coordinator),
+            title="Cortex push setup list",
+            notification_id=f"{DOMAIN}_{self.coordinator.config_entry.entry_id}_push_list",
+        )
+
+
+class CortexRescanButton(CortexHubButton):
+    """Re-read the Cortex object list now, instead of waiting for the next scan."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: CortexCoordinator) -> None:
+        """Initialise the button."""
+        super().__init__(coordinator, "rescan_objects")
 
     async def async_press(self) -> None:
         """Scan for objects, then read them."""
