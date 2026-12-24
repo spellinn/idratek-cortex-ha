@@ -90,7 +90,11 @@ In Cortex (steps from the Cortex help, "Web API Client Object"):
    - Leave Enable basic authentication unticked; the webhook is limited to your local network.
 4. Use Test Send. The Raw Response tab shows the substituted URL, and Home Assistant should answer with an empty successful reply.
 5. Open the object you want pushed and connect its output port to the entry's `Send` event port, using Filter Global and Object Web API Client.
-6. Repeat for each object and port. The Web API Client cannot tell the receiver which object called it, so every object and port needs its own entry.
+6. Repeat for each object. The Web API Client cannot tell the receiver which object called it, so every object needs its own entry (and every port, if you send values).
+
+### Simplest setup: one entry per object
+
+Add one entry per object with `?id=<IDNumber>` on the end of the URL and no URL Key List, then connect the object's output ports to that entry's `Send` port. Home Assistant re-reads just that object, so no tags are needed. The value-carrying form below is optional.
 
 ### Value-carrying callbacks (v2.2.0)
 
@@ -104,7 +108,7 @@ The Cortex API Client supports tags in URL Key List values. Right-click the Valu
 
 Home Assistant applies the pushed value immediately, then reads the port from Cortex about 2 seconds later and keeps whatever Cortex reports. If the value is missing or cannot be parsed, or the port is not a known output, the object is simply re-read. The options page lists the exact `id`, `port` and tag for every pushable object in your system.
 
-Pushable ports: Room 2 and 8, Temperature 0, Humidity 0 and LightLevel 0 (use `=?` rather than `=?0` so the decimals are kept), LightLevel 1 (Dark, `=?0`), Motion 0, Door 2, Light and HomeEasyLight 15, OnOffLoad 16, Dimmer 0 and 1. HVAC objects send `id` only, so Home Assistant re-reads the thermostat. HVAC temperatures stay on polling.
+Pushable ports: Room 2 and 8, Temperature 0, Humidity 0 and LightLevel 0 (use `=?` rather than `=?0` so the decimals are kept), LightLevel 1 (Dark, `=?0`), Motion 0, Door 2, Light and HomeEasyLight 15, OnOffLoad 16, Dimmer 15 and 13. HVAC objects send `id` only, so Home Assistant re-reads the thermostat. HVAC temperatures stay on polling.
 
 Notes:
 
