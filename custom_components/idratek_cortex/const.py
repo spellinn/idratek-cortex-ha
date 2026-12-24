@@ -24,6 +24,8 @@ DISABLED_SENTINEL = -1000.0
 
 # After a value-carrying push is applied, re-read the object once to confirm.
 CONFIRM_DELAY = 2.0  # seconds
+# Cortex answers a command before its ports show the result (under 0.3 s observed).
+COMMAND_SETTLE = 0.5  # seconds
 
 DEFAULT_UPDATE_INTERVAL = timedelta(seconds=DEFAULT_SCAN_INTERVAL)
 

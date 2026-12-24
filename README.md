@@ -59,7 +59,7 @@ Go to **Settings** > **Devices & services** > **Add integration** > **Idratek Co
 
 Your configuration and entities are kept. Updating from 2.5.0 or earlier to 2.5.1 removes the `async_get_device` deprecation warning.
 
-From 2.6.2, a change made in Home Assistant shows straight away, including several in quick succession. A change made in Cortex shows at the next poll unless instant updates are set up (below).
+From 2.6.4, a change made in Home Assistant shows within about a second, including several in quick succession. A change made in Cortex shows at the next poll unless instant updates are set up (below).
 
 ## New, renamed and removed objects
 

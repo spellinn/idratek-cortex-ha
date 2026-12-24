@@ -20,6 +20,7 @@ from .api import (
     PortReading,
 )
 from .const import (
+    COMMAND_SETTLE,
     CONFIRM_DELAY,
     DECIMAL_PUSH_PORTS,
     DIMMER_PORTS,
@@ -199,7 +200,8 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         self._publish(object_id, fresh)
 
     async def async_confirm_command(self, object_id: str) -> None:
-        """Show a command's result now, then check again once Cortex logic has run."""
+        """Show a command's result, then check again once Cortex logic has run."""
+        await asyncio.sleep(COMMAND_SETTLE)
         await self.async_refresh_object(object_id)
         self.schedule_refresh(object_id)
 

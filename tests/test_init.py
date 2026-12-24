@@ -105,6 +105,23 @@ async def test_back_to_back_commands_show_at_once(
     assert coordinator._unsub_refresh is next_poll  # the full poll was not postponed
 
 
+async def test_command_waits_for_cortex_to_apply_it(
+    hass, mock_client, mock_config_entry, ports
+) -> None:
+    """Cortex replies to a command before its ports change."""
+    await _setup(hass, mock_config_entry)
+
+    async def _trigger(*args):
+        off = PortReading(0.0, False)
+        hass.loop.call_later(0.3, lambda: ports.update({("178", 15): off, ("178", 13): off}))
+
+    mock_client.trigger.side_effect = _trigger
+    await hass.services.async_call(
+        "light", "turn_off", {"entity_id": "light.lounge_lights"}, blocking=True
+    )
+    assert hass.states.get("light.lounge_lights").state == "off"
+
+
 async def test_climate_commands(hass, mock_client, mock_config_entry) -> None:
     await _setup(hass, mock_config_entry)
     await hass.services.async_call(
