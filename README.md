@@ -157,7 +157,7 @@ Add one row for each value you want. The key names the object and the value is a
 | Key | Value |
 |---|---|
 | `Kitchen_Motion` | `<Kitchen Motion.Output=?0>` |
-| `Zoes_Motion` | `<Zoes Motion.Output=?0>` |
+| `Lounge_Motion` | `<Lounge Motion.Output=?0>` |
 | `Kitchen` | `<Kitchen.Occupied state output=?0>` |
 
 Start with a few and add more later.
