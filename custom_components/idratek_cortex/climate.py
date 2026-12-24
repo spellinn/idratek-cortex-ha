@@ -167,7 +167,7 @@ class CortexClimate(CortexEntity, ClimateEntity):
                 )
         except CortexError as err:
             raise _command_error(err, self._object.name) from err
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_confirm_command(self._object.object_id)
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Write a temporary setpoint (port 31 heating, 32 cooling)."""
@@ -192,4 +192,4 @@ class CortexClimate(CortexEntity, ClimateEntity):
             )
         except CortexError as err:
             raise _command_error(err, self._object.name) from err
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_confirm_command(self._object.object_id)

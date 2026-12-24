@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -193,7 +193,22 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
             LOGGER.debug("Push refresh of %s failed (%s); full refresh", object_id, err)
             await self.async_request_refresh()
             return
-        self.async_set_updated_data({**(self.data or {}), object_id: fresh})
+        self._publish(object_id, fresh)
+
+    async def async_confirm_command(self, object_id: str) -> None:
+        """Show a command's result now, then check again once Cortex logic has run."""
+        await self.async_refresh_object(object_id)
+        self.schedule_refresh(object_id)
+
+    @callback
+    def _publish(self, object_id: str, state: CortexObjectState) -> None:
+        """Update one object without postponing the next full poll.
+
+        async_set_updated_data would restart the poll timer, so frequent commands
+        or pushes could stop every other object from being read.
+        """
+        self.data = {**(self.data or {}), object_id: state}
+        self.async_update_listeners()
 
 
     async def async_apply_push(self, object_id: str, port: int, raw_value: str) -> bool:
@@ -217,7 +232,7 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         updated = replace(
             current, ports={**current.ports, port: PortReading(value, state)}
         )
-        self.async_set_updated_data({**self.data, object_id: updated})
+        self._publish(object_id, updated)
         self.schedule_refresh(object_id)
         return True
 

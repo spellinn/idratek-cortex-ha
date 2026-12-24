@@ -60,7 +60,7 @@ class CortexSwitch(CortexEntity, SwitchEntity):
             )
         except CortexError as err:
             raise _command_error(err, self._object.name) from err
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_confirm_command(self._object.object_id)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on."""

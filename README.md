@@ -59,6 +59,8 @@ Go to **Settings** > **Devices & services** > **Add integration** > **Idratek Co
 
 Your configuration and entities are kept. Updating from 2.5.0 or earlier to 2.5.1 removes the `async_get_device` deprecation warning.
 
+From 2.6.2, a change made in Home Assistant shows straight away, including several in quick succession. A change made in Cortex shows at the next poll unless instant updates are set up (below).
+
 ## New, renamed and removed objects
 
 From 2.6.0 the integration re-reads the Cortex object list every 5 minutes. To do it straight away, press **Rescan objects** on the Cortex device.

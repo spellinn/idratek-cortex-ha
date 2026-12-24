@@ -86,6 +86,25 @@ async def test_light_commands(hass, mock_client, mock_config_entry) -> None:
     mock_client.trigger.assert_awaited_with("Extractor fan", "257", "Turn off", 2)
 
 
+async def test_back_to_back_commands_show_at_once(
+    hass, mock_client, mock_config_entry, ports
+) -> None:
+    """A second command must not wait for the coordinator's 10 second debouncer."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data
+    next_poll = coordinator._unsub_refresh
+    reads = mock_client.read_port.await_count
+    for level in (40.0, 70.0):
+        ports[("178", 13)] = PortReading(level, False)
+        await hass.services.async_call(
+            "light", "turn_on", {"entity_id": "light.lounge_lights"}, blocking=True
+        )
+        brightness = hass.states.get("light.lounge_lights").attributes["brightness"]
+        assert round(brightness / 2.55) == level
+    assert mock_client.read_port.await_count == reads + 4  # only the dimmer's two ports
+    assert coordinator._unsub_refresh is next_poll  # the full poll was not postponed
+
+
 async def test_climate_commands(hass, mock_client, mock_config_entry) -> None:
     await _setup(hass, mock_config_entry)
     await hass.services.async_call(
