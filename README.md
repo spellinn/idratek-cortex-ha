@@ -26,11 +26,35 @@ Temperatures are plain degrees Celsius (for example 22.78), not tenths. A coolin
 
 Cortex objects appear as ordinary Home Assistant entities, with their own history and controls.
 
-### Dimmer and switch
+### Dimmer
 
-| Dimmer (light with brightness) | OnOffLoad (switch) |
+<img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/dimmer-light.jpg" alt="Toilet lights dimmer shown as a light at 77% brightness" width="360">
+
+### Switches (OnOffLoad)
+
+A relay-driven light set up in Cortex as an OnOffLoad appears as a switch.
+
+| Extractor fan | Floor lights |
 |---|---|
-| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/dimmer-light.jpg" alt="Toilet lights dimmer shown as a light at 77% brightness" width="360"> | <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/switch.jpg" alt="Bathroom extractor fan shown as a switch that is off" width="360"> |
+| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/switch.jpg" alt="Bathroom extractor fan shown as a switch that is off" width="360"> | <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/switch-floor-lights.jpg" alt="Lounge floor lights shown as a switch that is off" width="360"> |
+
+### Motion and room occupancy
+
+| Motion sensor | Room occupancy |
+|---|---|
+| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/motion.jpg" alt="Kitchen motion sensor with detection history" width="360"> | <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/occupancy.jpg" alt="Kitchen room occupancy with history" width="360"> |
+
+| Room occupancy (delayed) |
+|---|
+| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/occupancy-delayed.jpg" alt="Kitchen delayed occupancy with history" width="360"> |
+
+### Light level
+
+| Light level (sensor) | Dark (binary sensor) |
+|---|---|
+| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/light-level.jpg" alt="Kitchen light level sensor with 24 hours of history" width="360"> | <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/dark.jpg" alt="Kitchen Dark binary sensor that is on" width="360"> |
+
+Dark follows the Dark level threshold set on the Cortex object.
 
 ### HVAC (climate)
 
