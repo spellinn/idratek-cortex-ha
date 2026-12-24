@@ -8,7 +8,7 @@ Built against the Home Assistant developer documentation (Building integrations,
 
 | Cortex type | Home Assistant | State port | On / Off input ports | Notes |
 |---|---|---|---|---|
-| IdratekDimmer1 | light (brightness) | 0 | 2 / 3 | Level read from port 1 (0-100), written to port 5 |
+| IdratekDimmer1 | light (brightness) | 15 | 5 / 6 | Level read from port 13 (0-100); brightness sets the dimmer's On Level (port 10), then turns it on |
 | Light, HomeEasyLight | light (on/off) | 15 | 5 / 6 | Port 98 (RF association) is ignored |
 | OnOffLoad | switch (outlet) | 16 | 1 / 2 | Port 17 is inverted and not used |
 | Room | binary_sensor (occupancy) | 2 (occupied), 8 (delayed occupied) | read only | Port 8 is the delayed output and is a separate entity |
@@ -149,6 +149,7 @@ All requests use HTTP Basic authentication and the `/api/v1/json/...` form of th
 
 ## Known limitations
 
+- Dimmer brightness is the Cortex "On Level". Setting brightness from Home Assistant also changes the level Cortex uses the next time it turns that light on.
 - HVAC mode is read from the `HVACMode` property; if the controller does not return it, the PaintString prefix (H, C, A, O) is used instead.
 - Analogue signal, macro, heat zone and AllLight/AllHVAC objects, and fault ports, are documented in the port data but not yet implemented as platforms.
 - Climate temperature properties are defined under both the legacy and the `native_` names; the legacy names stop working in Home Assistant 2027.11.
@@ -156,7 +157,7 @@ All requests use HTTP Basic authentication and the `/api/v1/json/...` form of th
 
 ## Troubleshooting
 
-Enable debug logging for `custom_components.idratek_cortex`, or download diagnostics from the integration page (credentials and host are redacted). If a command appears to succeed but nothing changes, check the port description spelling in the object port list: Light uses "Turn On", dimmer and OnOffLoad use "Turn on".
+Enable debug logging for `custom_components.idratek_cortex`, or download diagnostics from the integration page (credentials and host are redacted). If a command appears to succeed but nothing changes, check the port description spelling in the object port list: Light and dimmer use "Turn On", OnOffLoad uses "Turn on".
 
 ## Development
 

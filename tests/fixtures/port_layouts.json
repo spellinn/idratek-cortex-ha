@@ -1,0 +1,1048 @@
+{
+ "Door": {
+  "0": [
+   "Door opens out from",
+   "Association"
+  ],
+  "1": [
+   "Door opens into",
+   "Association"
+  ],
+  "10": [
+   "Alternative switch source",
+   "In"
+  ],
+  "2": [
+   "Door output state",
+   "Out"
+  ],
+  "3": [
+   "Speak local",
+   "In"
+  ],
+  "4": [
+   "Speak broadcast",
+   "In"
+  ],
+  "5": [
+   "Trigger on door open",
+   "Out"
+  ],
+  "6": [
+   "Trigger on door closed",
+   "Out"
+  ],
+  "7": [
+   "Display local",
+   "In"
+  ],
+  "8": [
+   "Display broadcast",
+   "In"
+  ],
+  "9": [
+   "Proximity detector (input)",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ],
+  "99": [
+   "Fault",
+   "Out"
+  ]
+ },
+ "HVAC": {
+  "0": [
+   "Room Temp Input",
+   "ValueIn"
+  ],
+  "1": [
+   "Outside Temp Input",
+   "ValueIn"
+  ],
+  "10": [
+   "Heating Increase setting",
+   "In"
+  ],
+  "11": [
+   "Heating Reduce setting",
+   "In"
+  ],
+  "12": [
+   "Heating Increase temperature",
+   "In"
+  ],
+  "13": [
+   "Heating Reduce temperature",
+   "In"
+  ],
+  "14": [
+   "Heating Normal setting",
+   "In"
+  ],
+  "15": [
+   "Fall Back Enable",
+   "In"
+  ],
+  "16": [
+   "Fall Back Disable",
+   "In"
+  ],
+  "17": [
+   "To Zone Valve or Boiler",
+   "Out"
+  ],
+  "18": [
+   "To Damper or AC",
+   "Out"
+  ],
+  "19": [
+   "Cooling Increase setting",
+   "In"
+  ],
+  "2": [
+   "From Room Presence",
+   "In"
+  ],
+  "20": [
+   "Cooling Reduce setting",
+   "In"
+  ],
+  "21": [
+   "Cooling Increase temperature",
+   "In"
+  ],
+  "22": [
+   "Cooling Reduce temperature",
+   "In"
+  ],
+  "23": [
+   "Cooling Normal setting",
+   "In"
+  ],
+  "24": [
+   "d(InsideTemp)/dt",
+   "ValueOut"
+  ],
+  "25": [
+   "Heating SetPoint-InsideTemp",
+   "ValueOut"
+  ],
+  "26": [
+   "Heating SetPoint-OutsideTemp",
+   "ValueOut"
+  ],
+  "27": [
+   "Heating Integral(SetPoint-InsideTemp)",
+   "ValueOut"
+  ],
+  "28": [
+   "Cooling SetPoint-InsideTemp",
+   "ValueOut"
+  ],
+  "29": [
+   "Cooling SetPoint-OutsideTemp",
+   "ValueOut"
+  ],
+  "3": [
+   "Disable Input",
+   "In"
+  ],
+  "30": [
+   "Cooling Integral(SetPoint-InsideTemp)",
+   "ValueOut"
+  ],
+  "31": [
+   "Heating temporary change Set-point value",
+   "ValueIn"
+  ],
+  "32": [
+   "Cooling temporary change Set-point value",
+   "ValueIn"
+  ],
+  "33": [
+   "Status changed",
+   "Out"
+  ],
+  "34": [
+   "Heating temporary Edit Set-point (using LCD)",
+   "In"
+  ],
+  "35": [
+   "Cooling temporary Edit Set-point (using LCD)",
+   "In"
+  ],
+  "36": [
+   "To Supplementary heat source",
+   "Out"
+  ],
+  "37": [
+   "To Supplementary cooling source",
+   "Out"
+  ],
+  "38": [
+   "Status request",
+   "In"
+  ],
+  "39": [
+   "Fall Back Toggle",
+   "In"
+  ],
+  "4": [
+   "Presence Override",
+   "In"
+  ],
+  "40": [
+   "Configure and Activate Menu",
+   "In"
+  ],
+  "41": [
+   "Set-point confirmation",
+   "ValueIn"
+  ],
+  "42": [
+   "Trigger heating demand for run-on period",
+   "In"
+  ],
+  "43": [
+   "Trigger cooling demand for run-on period",
+   "In"
+  ],
+  "44": [
+   "Heating User Offset (Output)",
+   "ValueOut"
+  ],
+  "45": [
+   "Cooling User Offset (Output)",
+   "ValueOut"
+  ],
+  "46": [
+   "Heating Setpoint (Output)",
+   "ValueOut"
+  ],
+  "47": [
+   "Cooling Setpoint (Output)",
+   "ValueOut"
+  ],
+  "48": [
+   "Force Heating change state",
+   "In"
+  ],
+  "49": [
+   "Force Cooling change state",
+   "In"
+  ],
+  "5": [
+   "Speak",
+   "In"
+  ],
+  "50": [
+   "Heating Fuzzy or PID Level (Output)",
+   "ValueOut"
+  ],
+  "51": [
+   "Cooling Fuzzy or PID Level (Output)",
+   "ValueOut"
+  ],
+  "6": [
+   "Mode Off",
+   "In"
+  ],
+  "7": [
+   "Mode Heating",
+   "In"
+  ],
+  "8": [
+   "Mode Cooling",
+   "In"
+  ],
+  "9": [
+   "Mode Auto",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "HomeEasyLight": {
+  "0": [
+   "From Room Presence",
+   "In"
+  ],
+  "1": [
+   "Flash lights",
+   "In"
+  ],
+  "14": [
+   "Set State (Output)",
+   "Out"
+  ],
+  "15": [
+   "Set On (Output)",
+   "Out"
+  ],
+  "16": [
+   "Set Off (Output)",
+   "Out"
+  ],
+  "17": [
+   "Enable",
+   "In"
+  ],
+  "18": [
+   "Disable",
+   "In"
+  ],
+  "2": [
+   "External Light Level Input",
+   "In"
+  ],
+  "24": [
+   "Display",
+   "In"
+  ],
+  "27": [
+   "Toggle and Synchronise",
+   "In"
+  ],
+  "28": [
+   "Synchronise (Output)",
+   "Out"
+  ],
+  "29": [
+   "Operating Mode",
+   "ValueIn"
+  ],
+  "3": [
+   "Internal Light Level Input",
+   "In"
+  ],
+  "30": [
+   "Timer stop",
+   "In"
+  ],
+  "31": [
+   "Timer start",
+   "In"
+  ],
+  "32": [
+   "Follow state (input)",
+   "In"
+  ],
+  "33": [
+   "On override change (output)",
+   "Out"
+  ],
+  "35": [
+   "Set to Stealth (input)",
+   "In"
+  ],
+  "4": [
+   "Override mode",
+   "ValueIn"
+  ],
+  "41": [
+   "Timer Toggle",
+   "In"
+  ],
+  "5": [
+   "Turn On",
+   "In"
+  ],
+  "6": [
+   "Turn Off",
+   "In"
+  ],
+  "7": [
+   "Toggle",
+   "In"
+  ],
+  "8": [
+   "Speak",
+   "In"
+  ],
+  "9": [
+   "Internal Light Level State",
+   "Out"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ],
+  "98": [
+   "Output message via Radio Transmitter",
+   "Association"
+  ]
+ },
+ "Humidity": {
+  "0": [
+   "Humidity Output",
+   "ValueOut"
+  ],
+  "1": [
+   "Speak local",
+   "In"
+  ],
+  "10": [
+   "Humidity Differential Output",
+   "ValueOut"
+  ],
+  "11": [
+   "Alternative humidity source",
+   "ValueIn"
+  ],
+  "2": [
+   "Speak broadcast",
+   "In"
+  ],
+  "3": [
+   "Speak Min Max local",
+   "In"
+  ],
+  "4": [
+   "Speak Min Max broadcast",
+   "In"
+  ],
+  "5": [
+   "Dewpoint Output",
+   "ValueOut"
+  ],
+  "6": [
+   "Display local",
+   "In"
+  ],
+  "7": [
+   "Display broadcast",
+   "In"
+  ],
+  "8": [
+   "Display Min Max local",
+   "In"
+  ],
+  "9": [
+   "Display Min Max broadcast",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "IdratekDimmer1": {
+  "0": [
+   "From Room Presence",
+   "In"
+  ],
+  "1": [
+   "Flash lights",
+   "In"
+  ],
+  "10": [
+   "Set Dimmer ON Value",
+   "ValueIn"
+  ],
+  "11": [
+   "Increase ON Value by 10",
+   "In"
+  ],
+  "12": [
+   "Decrease ON Value by 10",
+   "In"
+  ],
+  "13": [
+   "Set Level (Output)",
+   "ValueOut"
+  ],
+  "14": [
+   "Set State (Output)",
+   "Out"
+  ],
+  "15": [
+   "Set On (Output)",
+   "Out"
+  ],
+  "16": [
+   "Set Off (Output)",
+   "Out"
+  ],
+  "17": [
+   "Enable",
+   "In"
+  ],
+  "18": [
+   "Disable",
+   "In"
+  ],
+  "19": [
+   "Set to Scene 1",
+   "In"
+  ],
+  "2": [
+   "External Light Level Input",
+   "In"
+  ],
+  "20": [
+   "Set to Scene 2",
+   "In"
+  ],
+  "21": [
+   "Set to Scene 3",
+   "In"
+  ],
+  "22": [
+   "Set to Scene 4",
+   "In"
+  ],
+  "23": [
+   "Cycle up down",
+   "In"
+  ],
+  "24": [
+   "Display",
+   "In"
+  ],
+  "25": [
+   "Edit Dimmer ON Value (using LCD)",
+   "In"
+  ],
+  "26": [
+   "Set Dimmer OFF Value",
+   "ValueIn"
+  ],
+  "27": [
+   "Toggle and Synchronise",
+   "In"
+  ],
+  "28": [
+   "Synchronise (Output)",
+   "Out"
+  ],
+  "29": [
+   "Operating Mode",
+   "ValueIn"
+  ],
+  "3": [
+   "Internal Light Level Input",
+   "In"
+  ],
+  "30": [
+   "Timer stop",
+   "In"
+  ],
+  "31": [
+   "Timer start",
+   "In"
+  ],
+  "32": [
+   "Follow state (input)",
+   "In"
+  ],
+  "33": [
+   "On override change (output)",
+   "Out"
+  ],
+  "34": [
+   "Toggle and cycle dim level",
+   "In"
+  ],
+  "35": [
+   "Set to Stealth (input)",
+   "In"
+  ],
+  "36": [
+   "On and hold to increase dim level",
+   "In"
+  ],
+  "37": [
+   "Off and hold to reduce dim level",
+   "In"
+  ],
+  "38": [
+   "Set Dimmer OFF Rate",
+   "ValueIn"
+  ],
+  "39": [
+   "Set Dimmer ON Rate",
+   "ValueIn"
+  ],
+  "4": [
+   "Override mode",
+   "ValueIn"
+  ],
+  "40": [
+   "Set Dimmer Level Change Rate",
+   "ValueIn"
+  ],
+  "41": [
+   "Timer Toggle",
+   "In"
+  ],
+  "42": [
+   "Hold to increase dim level",
+   "In"
+  ],
+  "43": [
+   "Hold to reduce dim level",
+   "In"
+  ],
+  "5": [
+   "Turn On",
+   "In"
+  ],
+  "6": [
+   "Turn Off",
+   "In"
+  ],
+  "7": [
+   "Toggle",
+   "In"
+  ],
+  "8": [
+   "Speak",
+   "In"
+  ],
+  "9": [
+   "Internal Light Level State",
+   "Out"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "Light": {
+  "0": [
+   "From Room Presence",
+   "In"
+  ],
+  "1": [
+   "Flash lights",
+   "In"
+  ],
+  "14": [
+   "Set State (Output)",
+   "Out"
+  ],
+  "15": [
+   "Set On (Output)",
+   "Out"
+  ],
+  "16": [
+   "Set Off (Output)",
+   "Out"
+  ],
+  "17": [
+   "Enable",
+   "In"
+  ],
+  "18": [
+   "Disable",
+   "In"
+  ],
+  "2": [
+   "External Light Level Input",
+   "In"
+  ],
+  "24": [
+   "Display",
+   "In"
+  ],
+  "27": [
+   "Toggle and Synchronise",
+   "In"
+  ],
+  "28": [
+   "Synchronise (Output)",
+   "Out"
+  ],
+  "29": [
+   "Operating Mode",
+   "ValueIn"
+  ],
+  "3": [
+   "Internal Light Level Input",
+   "In"
+  ],
+  "30": [
+   "Timer stop",
+   "In"
+  ],
+  "31": [
+   "Timer start",
+   "In"
+  ],
+  "32": [
+   "Follow state (input)",
+   "In"
+  ],
+  "33": [
+   "On override change (output)",
+   "Out"
+  ],
+  "35": [
+   "Set to Stealth (input)",
+   "In"
+  ],
+  "4": [
+   "Override mode",
+   "ValueIn"
+  ],
+  "41": [
+   "Timer Toggle",
+   "In"
+  ],
+  "5": [
+   "Turn On",
+   "In"
+  ],
+  "6": [
+   "Turn Off",
+   "In"
+  ],
+  "7": [
+   "Toggle",
+   "In"
+  ],
+  "8": [
+   "Speak",
+   "In"
+  ],
+  "9": [
+   "Internal Light Level State",
+   "Out"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "LightLevel": {
+  "0": [
+   "Light Level Output",
+   "ValueOut"
+  ],
+  "1": [
+   "Dark Output",
+   "Out"
+  ],
+  "100": [
+   "Threshold 1 trigger out",
+   "Out"
+  ],
+  "1100": [
+   "Threshold 1 state out",
+   "Out"
+  ],
+  "2": [
+   "Speak local",
+   "In"
+  ],
+  "3": [
+   "Speak broadcast",
+   "In"
+  ],
+  "4": [
+   "Speak min max local",
+   "In"
+  ],
+  "5": [
+   "Speak min max broadcast",
+   "In"
+  ],
+  "6": [
+   "Light Level Differential",
+   "ValueOut"
+  ],
+  "7": [
+   "On Going Dark Output",
+   "Out"
+  ],
+  "8": [
+   "On Going Bright Output",
+   "Out"
+  ],
+  "9": [
+   "Alternative Light Level source",
+   "ValueIn"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "Motion": {
+  "0": [
+   "Output",
+   "Out"
+  ],
+  "1": [
+   "Alternative motion source",
+   "In"
+  ],
+  "2": [
+   "Block the output",
+   "In"
+  ],
+  "3": [
+   "Long motion sense output",
+   "Out"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ],
+  "99": [
+   "Fault",
+   "Out"
+  ]
+ },
+ "OnOffLoad": {
+  "0": [
+   "State input",
+   "In"
+  ],
+  "1": [
+   "Turn on",
+   "In"
+  ],
+  "10": [
+   "Display broadcast",
+   "In"
+  ],
+  "11": [
+   "Toggle: pulse on, set off",
+   "In"
+  ],
+  "12": [
+   "Toggle: pulse off, set on",
+   "In"
+  ],
+  "13": [
+   "Block pulse inputs",
+   "In"
+  ],
+  "14": [
+   "Pulse On if already Off",
+   "In"
+  ],
+  "15": [
+   "Pulse Off if already On",
+   "In"
+  ],
+  "16": [
+   "Set On (Output)",
+   "Out"
+  ],
+  "17": [
+   "Set Off (Output)",
+   "Out"
+  ],
+  "2": [
+   "Turn off",
+   "In"
+  ],
+  "3": [
+   "Toggle",
+   "In"
+  ],
+  "4": [
+   "Pulse On",
+   "In"
+  ],
+  "5": [
+   "Pulse Off",
+   "In"
+  ],
+  "6": [
+   "Set State (Output)",
+   "Out"
+  ],
+  "7": [
+   "Speak local",
+   "In"
+  ],
+  "8": [
+   "Speak broadcast",
+   "In"
+  ],
+  "9": [
+   "Display local",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "Room": {
+  "0": [
+   "Motion input and other PIR detectors",
+   "In"
+  ],
+  "1": [
+   "Door state input",
+   "In"
+  ],
+  "10": [
+   "Display broadcast",
+   "In"
+  ],
+  "11": [
+   "On delayed occupied",
+   "Out"
+  ],
+  "12": [
+   "Delayed unoccupied state output",
+   "Out"
+  ],
+  "13": [
+   "On delayed unoccupied",
+   "Out"
+  ],
+  "14": [
+   "Occupied detector",
+   "In"
+  ],
+  "15": [
+   "Clear Occupied",
+   "In"
+  ],
+  "2": [
+   "Occupied state output",
+   "Out"
+  ],
+  "3": [
+   "Association",
+   "In"
+  ],
+  "4": [
+   "Speak local",
+   "In"
+  ],
+  "5": [
+   "Speak broadcast",
+   "In"
+  ],
+  "6": [
+   "On occupied",
+   "Out"
+  ],
+  "7": [
+   "On un-occupied",
+   "Out"
+  ],
+  "8": [
+   "Delayed occupied state output",
+   "Out"
+  ],
+  "9": [
+   "Display local",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "Temperature": {
+  "0": [
+   "Temperature Output",
+   "ValueOut"
+  ],
+  "1": [
+   "Speak local",
+   "In"
+  ],
+  "10": [
+   "Compensation Sensor",
+   "ValueIn"
+  ],
+  "11": [
+   "Alternative temperature source",
+   "ValueIn"
+  ],
+  "2": [
+   "Speak broadcast",
+   "In"
+  ],
+  "3": [
+   "Speak Min Max local",
+   "In"
+  ],
+  "4": [
+   "Speak Min Max broadcast",
+   "In"
+  ],
+  "5": [
+   "Temperature Differential",
+   "ValueOut"
+  ],
+  "6": [
+   "Display local",
+   "In"
+  ],
+  "7": [
+   "Display broadcast",
+   "In"
+  ],
+  "8": [
+   "Display Min Max local",
+   "In"
+  ],
+  "9": [
+   "Display Min Max broadcast",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ }
+}

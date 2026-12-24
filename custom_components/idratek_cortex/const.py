@@ -54,11 +54,21 @@ class SwitchedPorts:
     off_desc: str = "Turn off"
     level: int | None = None  # ValueOut port holding 0-100 dim level
     set_level: int | None = None  # ValueIn port that sets 0-100 dim level
-    set_level_desc: str = "Set Dim Level"
+    set_level_desc: str = "Set Dimmer ON Value"
 
 
-# Verified against the stored port dumps (see README, "Port dispatch table").
-DIMMER_PORTS = SwitchedPorts(state=0, on=2, off=3, level=1, set_level=5)
+# Verified against the live port list (GET /Objects.json/<id>).
+# A dimmer's brightness is its "On Level"; setting it does not turn the lamp on.
+DIMMER_PORTS = SwitchedPorts(
+    state=15,
+    on=5,
+    off=6,
+    on_desc="Turn On",
+    off_desc="Turn Off",
+    level=13,
+    set_level=10,
+    set_level_desc="Set Dimmer ON Value",
+)
 LIGHT_PORTS = SwitchedPorts(state=15, on=5, off=6, on_desc="Turn On", off_desc="Turn Off")
 ONOFFLOAD_PORTS = SwitchedPorts(state=16, on=1, off=2)
 
@@ -101,7 +111,7 @@ HVAC_MODE_OFF, HVAC_MODE_HEAT, HVAC_MODE_COOL, HVAC_MODE_AUTO = 0, 1, 2, 3
 
 # Ports that the coordinator reads for each object type.
 READ_PORTS: dict[str, tuple[int, ...]] = {
-    TYPE_DIMMER: (0, 1),
+    TYPE_DIMMER: (15, 13),  # 15 on (State), 13 level 0-100
     TYPE_LIGHT: (15,),
     TYPE_HOMEEASY_LIGHT: (15,),
     TYPE_ONOFFLOAD: (16,),
@@ -126,7 +136,7 @@ PUSH_PORTS: dict[str, tuple[tuple[int, str], ...]] = {
     TYPE_LIGHT: ((15, "Set On (Output)"),),
     TYPE_HOMEEASY_LIGHT: ((15, "Set On (Output)"),),
     TYPE_ONOFFLOAD: ((16, "Set On (Output)"),),
-    TYPE_DIMMER: ((0, "On-Off State (Output)"), (1, "Dim Level (Output)")),
+    TYPE_DIMMER: ((15, "Set On (Output)"), (13, "Set Level (Output)")),
 }
 
 # Pushed values on these ports are decimals, so the Cortex tag keeps its decimal places.

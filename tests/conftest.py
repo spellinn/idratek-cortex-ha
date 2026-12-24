@@ -26,8 +26,8 @@ OBJECTS = {
     "266": CortexObject("266", "Front bedroom Door", "Door", "Front bedroom", {}),
 }
 PORTS = {
-    ("178", 0): PortReading(80.0, True),
-    ("178", 1): PortReading(80.0, None),
+    ("178", 15): PortReading(0.0, True),
+    ("178", 13): PortReading(80.0, False),
     ("130", 15): PortReading(0.0, False),
     ("257", 16): PortReading(100.0, True),
     ("42", 0): PortReading(22.78, None),

@@ -80,13 +80,12 @@ class CortexLight(CortexEntity, LightEntity):
                     name=self._object.name,
                     description=self._ports.set_level_desc,
                 )
-            else:
-                await self.coordinator.client.trigger(
-                    self._object.name,
-                    self._object.object_id,
-                    self._ports.on_desc,
-                    self._ports.on,
-                )
+            await self.coordinator.client.trigger(
+                self._object.name,
+                self._object.object_id,
+                self._ports.on_desc,
+                self._ports.on,
+            )
         except CortexError as err:
             raise _command_error(err, self._object.name) from err
         await self.coordinator.async_request_refresh()
