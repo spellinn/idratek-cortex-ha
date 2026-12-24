@@ -22,6 +22,28 @@ Built against the Home Assistant developer documentation (Building integrations,
 
 Temperatures are plain degrees Celsius (for example 22.78), not tenths. A cooling setpoint of -1000 means cooling is disabled, so only Off and Heat are offered.
 
+## Examples in Home Assistant
+
+Cortex objects appear as ordinary Home Assistant entities, with their own history and controls.
+
+### Dimmer and switch
+
+| Dimmer (light with brightness) | OnOffLoad (switch) |
+|---|---|
+| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/dimmer-light.jpg" alt="Toilet lights dimmer shown as a light at 77% brightness" width="360"> | <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/switch.jpg" alt="Bathroom extractor fan shown as a switch that is off" width="360"> |
+
+### HVAC (climate)
+
+| Thermostat control | Temperature, setpoint and heating history |
+|---|---|
+| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/climate.jpg" alt="Lounge radiator thermostat heating towards 22 degrees" width="360"> | <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/climate-history.jpg" alt="Lounge radiator history showing room temperature, setpoint and heating periods" width="360"> |
+
+### Temperature and humidity (sensors)
+
+| Temperature | Humidity |
+|---|---|
+| <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/temperature.jpg" alt="Bathroom temperature sensor with 24 hours of history" width="360"> | <img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/humidity.jpg" alt="Bathroom humidity sensor with 24 hours of history" width="360"> |
+
 ## Install
 
 Needs Home Assistant 2026.10.0 or later. Use version 2.5.1 or later.
@@ -51,6 +73,8 @@ Copy `custom_components/idratek_cortex` from the [latest release](https://github
 
 Go to **Settings** > **Devices & services** > **Add integration** > **Idratek Cortex**. Enter the host, port and Web API username and password. The connection is tested before the entry is created.
 
+<img src="https://raw.githubusercontent.com/spellinn/idratek-cortex-ha/main/docs/images/setup.jpg" alt="Connect to Idratek Cortex dialog asking for host, port, username and password" width="360">
+
 ## Update
 
 - **Marketplace:** install the update from **Settings** > **Updates**, then restart Home Assistant. Custom repositories are checked every 48 hours with GitHub connected.
@@ -75,69 +99,87 @@ To push a new object's changes instantly, add its entries in Cortex as described
 
 ## Instant updates from Cortex (recommended)
 
-Polling defaults to 60 seconds (option range 15 to 900). For immediate updates, Cortex calls back into Home Assistant using its Web API Client object. The integration options page (Settings, Devices and services, Idratek Cortex, Configure) lists the exact addresses to paste into Cortex: the address you are browsing with, your configured internal URL, and the IP address. Cortex is a Windows application and may not resolve `.local` names, so use the IP address entry if a name fails.
+Without this, a change made in Cortex shows in Home Assistant at the next poll (60 seconds by default, option range 15 to 900). With it, Cortex calls Home Assistant as soon as something changes, using its Web API Client object.
 
-In Cortex (steps from the Cortex help, "Web API Client Object"):
+It takes two things for each object, and both are needed:
+
+1. **A row in the URL Key List**, which says what to send.
+2. **A connection from the object to the `Send` port**, which says when to send it. Adding a row does not create the connection.
+
+### 1. Get your address and keys
+
+In Home Assistant, open the Cortex device and press **Create push setup list** (v2.7.0 or later). A notification lists the webhook addresses and a key and value for every object that can be pushed. The same list is on the integration's **Configure** page.
+
+The address looks like `http://<home-assistant-ip>:8123/api/webhook/idratek_cortex_<entry id>`. Cortex is a Windows application and may not resolve `.local` names, so use the IP address if a name fails.
+
+### 2. Create one entry in Cortex
 
 1. Add a Web API Client object (Cortex Logic, Logic Only) and open it.
-2. Tick Allow sending of messages. Without it, connections cannot trigger the entries.
-3. Choose Add and fill in the Request tab:
-   - Description: a unique name, for example `HA Porch occupied`. Cortex names the connection ports after it.
-   - HTTP method: `GET` (`POST` also works).
-   - ContentType: `application/json`.
-   - URL: the address from the options page with nothing added.
-   - URL Key List: add the keys `id`, `port` and `value` (see below).
-   - Leave Enable basic authentication unticked; the webhook is limited to your local network.
-4. Use Test Send. The Raw Response tab shows the substituted URL, and Home Assistant should answer with an empty successful reply.
-5. Open the object you want pushed and connect its output port to the entry's `Send` event port, using Filter Global and Object Web API Client.
-6. Repeat for each object. The Web API Client cannot tell the receiver which object called it, so every object needs its own entry (and every port, if you send values).
+2. Tick **Allow sending of messages**.
+3. Choose **Add** and fill in the Request tab:
 
-### Fewest entries: one entry for many values
+| Field | Value |
+|---|---|
+| Description | `HA push` |
+| HTTP method | `GET` |
+| ContentType | `application/json` |
+| URL | the address from step 1, with nothing added |
+| Enable basic authentication | unticked (the webhook only accepts requests from your local network) |
 
-Add one entry with the plain webhook URL and, in the URL Key List, one row per value: the key names the object and the value is a tag.
+### 3. Add the URL Key List rows
+
+Add one row for each value you want. The key names the object and the value is a tag that Cortex fills in when it sends.
 
 | Key | Value |
 |---|---|
-| `Toilet_lights` | `<Toilet lights.Set Level (Output)=?0>` |
 | `Kitchen_Motion` | `<Kitchen Motion.Output=?0>` |
-| `Porch.Delayed_occupied_state_output` | `<Porch.Delayed occupied state output=?0>` |
+| `Zoes_Motion` | `<Zoes Motion.Output=?0>` |
+| `Kitchen` | `<Kitchen.Occupied state output=?0>` |
 
-Press **Create push setup list** on the Cortex device (v2.7.0) to get every key and tag for your installation as a notification, grouped by type. The options page shows the same list.
+Start with a few and add more later.
 
-Connect each output named in a value to the same entry's `Send` port. Any change sends all the values, and Home Assistant applies the ones that differ, then confirms those objects with a read. A dimmer needs only its level, because 0 means off.
+### 4. Connect each object to Send
 
-Key rules:
+Open the object and connect the output below to the `Send` port of your `HA push` entry (in the connection window use Filter **Global** and Object **Web API Client**).
 
-- The object's name is enough. Add `.` and the port description only for a second port, such as a room's delayed occupancy.
+| Cortex object | Tag in the value | Output to connect to `Send` | Status |
+|---|---|---|---|
+| Motion | `<Name.Output=?0>` | `Output` | Tested |
+| Room | `<Name.Occupied state output=?0>` | `Occupied state output` | Not yet tested |
+| Room, delayed (optional) | `<Name.Delayed occupied state output=?0>` | `Delayed occupied state output` | Not yet tested |
+| Door | `<Name.Door output state=?0>` | `Door output state` | Not yet tested |
+| Light, HomeEasyLight | `<Name.Set On (Output)=?0>` | `Set State (Output)` | Not yet tested |
+| OnOffLoad | `<Name.Set On (Output)=?0>` | `Set State (Output)` | Not yet tested |
+| Temperature | `<Name.Temperature Output=?>` | `Temperature Output` | Not yet tested |
+| Humidity | `<Name.Humidity Output=?>` | `Humidity Output` | Not yet tested |
+| LightLevel | `<Name.Light Level Output=?>`, `<Name.Dark Output=?0>` | the same outputs | Not yet tested |
+| IdratekDimmer1 | see below | see below | Not working yet |
+
+Connect the state outputs shown, not the event outputs such as `On occupied` or `Trigger on door open`, which only report one direction.
+
+**Dimmers:** leave them out of the key list for now. In testing on one dimmer, Cortex sent on each on and off command, but the `<Name.Set Level (Output)=?0>` tag gave 0 even with the light on at 77%. Home Assistant then shows the light as off for about two seconds, until it reads it back. Dimmer changes made in Cortex still appear at the next poll.
+
+### 5. Test
+
+Use **Test Send** in the Cortex entry. The Raw Response tab shows the address with the values filled in, and Home Assistant answers with an empty successful reply. Then change one of the objects and check that Home Assistant follows within a few seconds. To see each request, enable debug logging for `homeassistant.components.webhook` and `aiohttp.access`.
+
+### Key rules
+
+- Every send carries every row. Home Assistant applies the values that differ and confirms those objects with a read.
+- The object's name is enough for a key. Add `.` and the port description only for a second port, such as a room's delayed occupancy (`Porch.Delayed_occupied_state_output`).
 - Underscores and spaces are treated alike, and case is ignored.
-- Number keys, `<IDNumber>_<port>` such as `172_13`, still work. The list uses them when a name is shared by two objects or contains characters a URL key cannot carry.
+- Number keys, `<IDNumber>_<port>` such as `110_0`, also work. The list uses them when a name is shared or contains characters a URL key cannot carry.
 - A key that matches nothing is logged once as a warning.
+- If you rename an object in Cortex, update its key and tag.
+- Use `=?0` for on/off values (Cortex sends 0 or 100) and `=?` for sensor readings, which keeps the decimals.
 
-### Alternative: one entry per object
+### Other ways to call the webhook
 
-Add one entry per object with `?id=<IDNumber>` on the end of the URL and no URL Key List, then connect the object's output ports to that entry's `Send` port. Home Assistant re-reads just that object, so no tags are needed. The value-carrying form below is optional.
+- **One entry per object:** put `?id=<IDNumber>` on the end of the URL, with no key list, and connect the object's outputs to that entry's `Send` port. Home Assistant reads that object again. Use this for HVAC. It does not solve the dimmer case, because the read can happen before the new level is there.
+- **One entry per value:** URL Key List rows `id`, `port` and `value`, where `value` is a tag.
+- A JSON body such as `{"Cortex_HAAPI":{"IDNumber":"27"}}` also works. A request with nothing recognisable refreshes every object.
 
-### Value-carrying callbacks (v2.2.0)
-
-The Cortex API Client supports tags in URL Key List values. Right-click the Value box, choose Insert Tag, and pick the object's output port. Use the `=?0` form so Cortex sends an integer (0 or 100).
-
-| Key | Value |
-|---|---|
-| `id` | the object IDNumber, typed as a number |
-| `port` | the output port number, typed as a number |
-| `value` | a tag such as `<Porch.Occupied state output=?0>` |
-
-Home Assistant applies the pushed value immediately, then reads the port from Cortex about 2 seconds later and keeps whatever Cortex reports. If the value is missing or cannot be parsed, or the port is not a known output, the object is simply re-read. The setup list gives the tag for every pushable object in your system.
-
-Pushable ports: Room 2 and 8, Temperature 0, Humidity 0 and LightLevel 0 (use `=?` rather than `=?0` so the decimals are kept), LightLevel 1 (Dark, `=?0`), Motion 0, Door 2, Light and HomeEasyLight 15, OnOffLoad 16, Dimmer 15 and 13. HVAC objects send `id` only, so Home Assistant re-reads the thermostat. HVAC temperatures stay on polling.
-
-Notes:
-
-- Tags are documented for the URL Key List and Parameter List values. They are not confirmed to work inside the URL field itself, so keep the URL plain.
-- Tags and name keys refer to the object by name. If you rename an object in Cortex, update both; the `id` stays stable.
-- The older form `?id=<IDNumber>` in the URL, or a JSON body such as `{"Cortex_HAAPI":{"IDNumber":"27"}}`, still works. A push with no `id` refreshes every object.
-
-Cortex needs the Web Server and Cortex Mobile licences, the Web Server object enabled, and each object enabled for viewing, control and Web API (help: "Enabling Object API Access").
+HVAC temperatures stay on polling. Tags are documented for the URL Key List and Parameter List values, but not for the URL field itself, so keep the URL plain.
 
 ## Feeding Home Assistant motion into a Room
 
@@ -176,6 +218,7 @@ All requests use HTTP Basic authentication and the `/api/v1/json/...` form of th
 
 ## Known limitations
 
+- Instant dimmer levels are not working yet: the Cortex tag for the level gave 0 in testing. See "Instant updates from Cortex".
 - Dimmer brightness is the Cortex "On Level". Setting brightness from Home Assistant also changes the level Cortex uses the next time it turns that light on.
 - HVAC mode is read from the `HVACMode` property; if the controller does not return it, the PaintString prefix (H, C, A, O) is used instead.
 - Analogue signal, macro, heat zone and AllLight/AllHVAC objects, and fault ports, are documented in the port data but not yet implemented as platforms.
