@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from aiohttp import web
@@ -10,12 +11,21 @@ from homeassistant.components import webhook
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
-from .const import DECIMAL_PUSH_PORTS, DOMAIN, LOGGER, PUSH_PORTS, TYPE_HVAC
+from .const import (
+    DECIMAL_PUSH_PORTS,
+    DIMMER_PORTS,
+    DOMAIN,
+    LOGGER,
+    PUSH_PORTS,
+    TYPE_DIMMER,
+)
 from .coordinator import CortexConfigEntry, CortexCoordinator
 
 ID_KEYS = ("id", "idnumber", "object", "objectid")
 PORT_KEYS = ("port", "portnumber")
 VALUE_KEYS = ("value",)
+# Multi-value pushes use one key per value: <IDNumber>_<port>, for example 172_13.
+PAIR_KEY = re.compile(r"(\d+)[_.](\d+)")
 
 
 def webhook_id_for(entry_id: str) -> str:
@@ -59,17 +69,17 @@ def webhook_urls(hass: HomeAssistant, entry_id: str) -> list[tuple[str, str]]:
 
 
 def push_cheatsheet(coordinator: CortexCoordinator) -> str:
-    """Markdown list of the id/port values to enter in each Cortex Web API Client entry."""
+    """Markdown list of the key/value rows for the Cortex Web API Client entry."""
     lines: list[str] = []
     for obj in sorted(coordinator.objects.values(), key=lambda o: (o.type, o.name.lower())):
-        if obj.type == TYPE_HVAC:
-            lines.append(f"- {obj.name} (HVAC): `id` = {obj.object_id} only")
-            continue
         for port, label in PUSH_PORTS.get(obj.type, ()):
+            # A dimmer's level also says whether it is on, so one row is enough.
+            if obj.type == TYPE_DIMMER and port != DIMMER_PORTS.level:
+                continue
             fmt = "?" if (obj.type, port) in DECIMAL_PUSH_PORTS else "?0"
             lines.append(
-                f"- {obj.name} ({obj.type}): `id` = {obj.object_id}, `port` = {port}, "
-                f"`value` = `<{obj.name}.{label}={fmt}>`"
+                f"- {obj.name} ({obj.type}): key `{obj.object_id}_{port}`, "
+                f"value `<{obj.name}.{label}={fmt}>`"
             )
     return "\n".join(lines) or "No pushable objects found."
 
@@ -114,6 +124,15 @@ def async_register_push(hass: HomeAssistant, entry: CortexConfigEntry) -> None:
         hass: HomeAssistant, webhook_id: str, request: web.Request
     ) -> web.Response:
         params = await _params(request)
+        values = {
+            (match[1], int(match[2])): value
+            for key, value in params.items()
+            if (match := PAIR_KEY.fullmatch(key))
+        }
+        if values:
+            coordinator.async_apply_values(values)
+            return web.Response(status=200)
+
         object_id = _first(params, ID_KEYS)
         if object_id is None or object_id not in coordinator.objects:
             LOGGER.debug("Cortex push without a known object id (%s); full refresh", object_id)

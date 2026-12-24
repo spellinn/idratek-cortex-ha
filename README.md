@@ -92,7 +92,18 @@ In Cortex (steps from the Cortex help, "Web API Client Object"):
 5. Open the object you want pushed and connect its output port to the entry's `Send` event port, using Filter Global and Object Web API Client.
 6. Repeat for each object. The Web API Client cannot tell the receiver which object called it, so every object needs its own entry (and every port, if you send values).
 
-### Simplest setup: one entry per object
+### Fewest entries: one entry for many values (v2.6.3)
+
+Add one entry with the plain webhook URL and, in the URL Key List, one row per value: the key is `<IDNumber>_<port>` and the value is a tag.
+
+| Key | Value |
+|---|---|
+| `172_13` | `<Toilet lights.Set Level (Output)=?0>` |
+| `110_0` | `<Kitchen Motion.Output=?0>` |
+
+Connect each of those output ports to the same entry's `Send` port. Any change sends all the values, and Home Assistant applies the ones that differ, then confirms those objects with a read. A dimmer needs only its level (port 13), because 0 means off. The options page lists the key and tag for every pushable object.
+
+### Alternative: one entry per object
 
 Add one entry per object with `?id=<IDNumber>` on the end of the URL and no URL Key List, then connect the object's output ports to that entry's `Send` port. Home Assistant re-reads just that object, so no tags are needed. The value-carrying form below is optional.
 

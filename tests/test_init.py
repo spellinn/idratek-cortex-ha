@@ -224,8 +224,9 @@ async def test_options_cheatsheet_lists_objects(hass, mock_client, mock_config_e
     await _setup(hass, mock_config_entry)
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     sheet = result["description_placeholders"]["push_objects"]
-    assert "Porch (Room): `id` = 27, `port` = 2, `value` = `<Porch.Occupied state output=?0>`" in sheet
-    assert "Front Bedroom Radiator (HVAC): `id` = 42 only" in sheet
+    assert "Porch (Room): key `27_2`, value `<Porch.Occupied state output=?0>`" in sheet
+    assert "key `178_13`, value `<Lounge lights.Set Level (Output)=?0>`" in sheet
+    assert "178_15" not in sheet  # a dimmer's level is enough
 
 
 async def test_temperature_push_and_missing_source(
@@ -245,7 +246,7 @@ async def test_temperature_push_and_missing_source(
     assert hass.states.get("sensor.snug_temperature").state == "unknown"
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
-    assert "`value` = `<Snug Temperature.Temperature Output=?>`" in result[
+    assert "value `<Snug Temperature.Temperature Output=?>`" in result[
         "description_placeholders"
     ]["push_objects"]
 
@@ -351,6 +352,32 @@ async def test_periodic_rescan_skips_unreadable_object(
     await coordinator.async_refresh()
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.loft").state == "off"
+
+
+async def test_one_push_carries_many_values(
+    hass, hass_client_no_auth, mock_client, mock_config_entry, monkeypatch
+) -> None:
+    monkeypatch.setattr("custom_components.idratek_cortex.coordinator.CONFIRM_DELAY", 30)
+    await _setup(hass, mock_config_entry)
+    hook = f"/api/webhook/idratek_cortex_{mock_config_entry.entry_id}"
+    client = await hass_client_no_auth()
+    coordinator = mock_config_entry.runtime_data
+    reads = mock_client.read_port.await_count
+
+    resp = await client.get(f"{hook}?178_13=0&130_15=100&110_0=100&389_0=21.54&999_0=1")
+    assert resp.status == 200
+    await hass.async_block_till_done(wait_background_tasks=False)
+    assert hass.states.get("light.lounge_lights").state == "off"  # level 0 means off
+    assert hass.states.get("light.outside_light").state == "on"
+    assert hass.states.get("binary_sensor.kitchen_motion").state == "on"
+    assert mock_client.read_port.await_count == reads
+    # Only what differed is confirmed; unchanged motion and temperature are not.
+    assert set(coordinator._confirm_tasks) == {"178", "130"}
+
+    await client.get(f"{hook}?178_13=60.00&130_15=0.00")
+    await hass.async_block_till_done(wait_background_tasks=False)
+    assert hass.states.get("light.lounge_lights").attributes["brightness"] == 153
+    assert hass.states.get("light.outside_light").state == "off"
 
 
 def _rescan_button(hass: HomeAssistant, entry: MockConfigEntry) -> str:

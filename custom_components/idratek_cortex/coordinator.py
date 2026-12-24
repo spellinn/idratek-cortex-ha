@@ -21,12 +21,15 @@ from .api import (
 )
 from .const import (
     CONFIRM_DELAY,
+    DECIMAL_PUSH_PORTS,
+    DIMMER_PORTS,
     DOMAIN,
     HVAC_MODE_PROPERTY,
     LOGGER,
     OBJECT_SCAN_INTERVAL,
     READ_PORTS,
     SUPPORTED_TYPES,
+    TYPE_DIMMER,
     TYPE_HVAC,
 )
 
@@ -217,24 +220,69 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         Returns False when the push cannot be applied (unknown object or port, or
         an unparseable value); the caller should fall back to a refresh.
         """
+        if (updated := self._merge(object_id, port, raw_value)) is None:
+            return False
+        self._publish(object_id, updated)
+        self.schedule_refresh(object_id)
+        return True
+
+    @callback
+    def async_apply_values(self, values: dict[tuple[str, int], str]) -> None:
+        """Apply a callback carrying many tagged values.
+
+        Cortex sends every listed value each time any one of them changes, so
+        only objects that actually differ are updated and confirmed with a read.
+        """
+        changed: set[str] = set()
+        for (object_id, port), raw_value in values.items():
+            updated = self._merge(object_id, port, raw_value)
+            if updated is None:
+                LOGGER.debug(
+                    "Cortex push value ignored: %s port %s = %r", object_id, port, raw_value
+                )
+                # A broken tag (renamed object, say): read the object instead.
+                if object_id in self.objects:
+                    self.schedule_refresh(object_id)
+                continue
+            if self._differs(object_id, port, updated):
+                self._publish(object_id, updated)
+                changed.add(object_id)
+        for object_id in changed:
+            self.schedule_refresh(object_id)
+
+    def _merge(self, object_id: str, port: int, raw_value: str) -> CortexObjectState | None:
+        """Return the object's state with one pushed value applied, or None."""
         obj = self.objects.get(object_id)
         if obj is None or not self.data or object_id not in self.data:
-            return False
+            return None
         if port not in READ_PORTS[obj.type]:
-            return False
+            return None
         value = parse_cortex_number(raw_value)
         if value is None:
-            return False
+            return None
         current = self.data[object_id]
         previous = current.ports.get(port)
         # Binary ports report 0 or 100 (Cortex help); a port with a State is binary.
         state = value > 0 if previous is not None and previous.state is not None else None
-        updated = replace(
-            current, ports={**current.ports, port: PortReading(value, state)}
+        ports = {**current.ports, port: PortReading(value, state)}
+        if obj.type == TYPE_DIMMER and port == DIMMER_PORTS.level:
+            # The level is 0 when off, so one pushed value gives both.
+            ports[DIMMER_PORTS.state] = PortReading(100.0 if value > 0 else 0.0, value > 0)
+        return replace(current, ports=ports)
+
+    def _differs(self, object_id: str, port: int, updated: CortexObjectState) -> bool:
+        """Whether a pushed value changes anything Home Assistant shows."""
+        before = self.data[object_id].ports.get(port)
+        after = updated.ports[port]
+        if before is None:
+            return True
+        kind = self.objects[object_id].type
+        numeric = (kind, port) in DECIMAL_PUSH_PORTS or (
+            kind == TYPE_DIMMER and port == DIMMER_PORTS.level
         )
-        self._publish(object_id, updated)
-        self.schedule_refresh(object_id)
-        return True
+        if numeric:
+            return abs(before.value - after.value) >= 0.05
+        return bool(before.state) != (after.value > 0)
 
     def schedule_refresh(self, object_id: str) -> None:
         """Re-read one object shortly, giving Cortex logic time to run."""
