@@ -46,6 +46,9 @@ TYPE_HUMIDITY = "Humidity"
 TYPE_LIGHTLEVEL = "LightLevel"
 TYPE_PSU = "IntelligentPowerSupply"
 PSU_SPURS = 4  # feeds on an Intelligent Power Supply (Cortex help)
+# Writable property per spur, "1" on and "0" off. Not in the Cortex help: taken
+# from the property handler in CortexW10.exe. The In ports only manage re-powering.
+SPUR_RELAY_PROPERTY = "RelayState{}"
 
 
 @dataclass(frozen=True, slots=True)

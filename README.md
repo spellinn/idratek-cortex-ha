@@ -19,7 +19,7 @@ Built against the Home Assistant developer documentation (Building integrations,
 | Humidity | sensor (humidity, %) and dew point sensor (°C) | 0 (Humidity Output), 5 (Dewpoint Output) | read only | Pushable: `<Name.Humidity Output=?>` |
 | LightLevel | sensor (no unit) and Dark binary sensor | 0 (Light Level Output), 1 (Dark Output) | read only | The Light Level scale is not documented, so no unit or illuminance class is set. Dark is on when it is dark |
 | HVAC | climate | demand ports 17 (heat) and 18 (cool) | mode via the `HVACMode` property (0 Off, 1 Heat, 2 Cool, 3 Auto) | Room temp port 0, setpoint out 46 (cool 47), temporary setpoint in 31 (cool 32) |
-| IntelligentPowerSupply | sensors (supply and spur current, mA), binary sensors (mains power loss, tamper, spur faults) | 0 (Tamper switch), 1 (Supply Current Output), 11 (Mains Power Loss); spurs from the `Spur` property | read only | From 2.9.0. See "Power supply" |
+| IntelligentPowerSupply | switches (spur power), sensors (supply and spur current, mA), binary sensors (mains power loss, tamper, spur faults) | 0 (Tamper switch), 1 (Supply Current Output), 11 (Mains Power Loss); spurs from the `Spur` property | spur power via the `RelayState1`-`RelayState4` properties | From 2.9.0, spur switches from 2.10.0. See "Power supply" |
 
 Temperatures are plain degrees Celsius (for example 22.78), not tenths. A cooling setpoint of -1000 means cooling is disabled, so only Off and Heat are offered.
 
@@ -27,12 +27,22 @@ Temperatures are plain degrees Celsius (for example 22.78), not tenths. A coolin
 
 Each Idratek Intelligent Power Supply appears as a device with:
 
+- **Spur 1 to 4 power**: switches that connect or disconnect each feed.
 - **Supply current**: the total in mA.
 - **Spur 1 to 4 current**: the current on each feed in mA.
 - **Spur 1 to 4 fault**: on when Cortex reports a current or bus fault. Attributes show which, and whether the spur's relay is requested on.
 - **Mains power loss** and **Tamper**.
 
-It is read only. The Cortex inputs that re-power spurs are deliberately left out, because using them cuts power to the modules on that spur. Values are read at each poll, not pushed. Mains power loss and the fault sensors have only been seen in their normal (off) state.
+**Turning a spur off removes power from every module on it**, including any sensors and relays Home Assistant relies on. Check what each spur feeds (the power supply's Behaviour menu in Cortex lists it) before using these.
+
+- The switches do the same as the "Spur enabled" boxes in Cortex. They appear under **Configuration** on the device page, and actions aimed at a whole area or device leave them alone. Actions aimed at `all` switches, or naming them, still work.
+- Do not add them to voice assistants, groups or automations unless you mean to.
+- The switch shows the state Cortex is requesting. The API does not report the actual relay position, so check the spur current and fault sensors.
+- If Cortex has "Node fault recovery by spur re-powering" enabled, it may react to modules going silent. This has not been tested with a spur switched off from Home Assistant.
+- To reset a tripped spur, turn it off and on again. Find the fault first: the Cortex help warns that reconnecting onto a fault can blow the spur fuse.
+- The `RelayState` property names come from the Cortex program rather than its help.
+
+The Cortex re-powering inputs (ports 3 to 10) are not exposed. Values are read at each poll, not pushed. Mains power loss and the fault sensors have only been seen in their normal (off) state.
 
 ## Examples in Home Assistant
 

@@ -1,15 +1,24 @@
-"""Switch platform: OnOffLoad objects (plugs, relays, fans)."""
+"""Switch platform: OnOffLoad objects and power supply spurs."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import CortexError, CortexObject
-from .const import SWITCH_TYPES, SwitchedPorts
+from .api import CortexApiError, CortexError, CortexObject
+from .const import (
+    DOMAIN,
+    PSU_SPURS,
+    SPUR_RELAY_PROPERTY,
+    SWITCH_TYPES,
+    TYPE_PSU,
+    SwitchedPorts,
+)
 from .coordinator import CortexConfigEntry, CortexCoordinator
 from .entity import CortexEntity, async_add_object_entities
 from .light import _command_error
@@ -22,15 +31,22 @@ async def async_setup_entry(
     entry: CortexConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create a switch for each OnOffLoad."""
+    """Create a switch for each OnOffLoad and each power supply spur."""
     async_add_object_entities(
         entry,
         async_add_entities,
-        lambda coordinator, obj: (
-            [CortexSwitch(coordinator, obj, SWITCH_TYPES[obj.type])]
-            if obj.type in SWITCH_TYPES
-            else []
-        ),
+        lambda coordinator, obj: [
+            *(
+                [CortexSwitch(coordinator, obj, SWITCH_TYPES[obj.type])]
+                if obj.type in SWITCH_TYPES
+                else []
+            ),
+            *(
+                CortexSpurSwitch(coordinator, obj, spur)
+                for spur in range(1, PSU_SPURS + 1)
+                if obj.type == TYPE_PSU
+            ),
+        ],
     )
 
 
@@ -69,3 +85,59 @@ class CortexSwitch(CortexEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn off."""
         await self._send(self._ports.off_desc, self._ports.off)
+
+
+class CortexSpurSwitch(CortexEntity, SwitchEntity):
+    """Connect or disconnect one power supply spur.
+
+    This is the "Spur enabled" box in Cortex. Turning it off removes power from
+    every module on the spur, so it is a configuration entity: Home Assistant
+    leaves those out when an action targets a whole area or device.
+    """
+
+    _attr_translation_key = "spur_power"
+    _attr_device_class = SwitchDeviceClass.SWITCH
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(
+        self, coordinator: CortexCoordinator, obj: CortexObject, spur: int
+    ) -> None:
+        """Initialise the switch."""
+        super().__init__(coordinator, obj, f"spur_{spur}_power")
+        self._spur = spur
+        self._attr_translation_placeholders = {"spur": str(spur)}
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the relay state Cortex is requesting."""
+        state = self.object_state
+        reading = state.spurs.get(self._spur) if state else None
+        return reading.relay_requested if reading else None
+
+    async def _set(self, on: bool) -> None:
+        client = self.coordinator.client
+        obj = self._object
+        prop = SPUR_RELAY_PROPERTY.format(self._spur)
+        try:
+            try:
+                await client.set_property(obj.object_id, prop, int(on))
+            except CortexApiError:
+                # The API also accepts the object's name; setting twice is harmless.
+                await client.set_property(obj.name, prop, int(on))
+        except CortexError as err:
+            raise _command_error(err, obj.name) from err
+        await self.coordinator.async_confirm_command(obj.object_id)
+        if self.is_on is not on:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="spur_not_changed",
+                translation_placeholders={"name": obj.name, "spur": str(self._spur)},
+            )
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Connect the spur."""
+        await self._set(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Disconnect the spur."""
+        await self._set(False)

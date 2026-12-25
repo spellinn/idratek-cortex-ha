@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from unittest.mock import patch
+from unittest.mock import DEFAULT, patch
 
 import pytest
 
@@ -21,12 +21,13 @@ from custom_components.idratek_cortex.push import (
     push_cheatsheet,
 )
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from .conftest import OBJECTS
+from .conftest import OBJECTS, SPURS
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -602,3 +603,52 @@ def test_parse_spurs() -> None:
     assert spurs[1].current == 1200 and spurs[1].current_fault is True
     assert spurs[2].current is None and spurs[2].current_fault is None
     assert parse_spurs(None) == {}
+
+
+async def test_spur_switch(hass, mock_client, mock_config_entry, ports) -> None:
+    await _setup(hass, mock_config_entry)
+    entity = "switch.power_supply_spur_2_power"
+    assert hass.states.get(entity).state == "on"
+    entry = er.async_get(hass).async_get(entity)
+    assert entry.entity_category is EntityCategory.CONFIG
+
+    spurs = [dict(spur) for spur in SPURS]
+    mock_client.get_properties.side_effect = lambda oid: (
+        {"IDNumber": "53", "Spur": spurs} if oid == "53" else DEFAULT
+    )
+
+    async def accept(object_id, name, value) -> None:
+        spurs[int(name[-1]) - 1]["RequestedRelayState"] = str(value)
+
+    async def turn(service: str) -> None:
+        await hass.services.async_call(
+            "switch", service, {"entity_id": entity}, blocking=True
+        )
+
+    mock_client.set_property.side_effect = accept
+    await turn("turn_off")
+    mock_client.set_property.assert_awaited_once_with("53", "RelayState2", 0)
+    assert hass.states.get(entity).state == "off"
+    assert hass.states.get("switch.power_supply_spur_1_power").state == "on"
+    await turn("turn_on")
+    assert hass.states.get(entity).state == "on"
+
+    # Falls back to the object name if Cortex rejects the ID.
+    mock_client.set_property.reset_mock()
+    calls = []
+
+    async def name_only(object_id, name, value) -> None:
+        calls.append(object_id)
+        if object_id == "53":
+            raise CortexApiError("405")
+        await accept(object_id, name, value)
+
+    mock_client.set_property.side_effect = name_only
+    await turn("turn_off")
+    assert calls == ["53", "Power Supply"]
+
+    # A write that Cortex ignores is reported, not shown as success.
+    mock_client.set_property.side_effect = None
+    with pytest.raises(HomeAssistantError):
+        await turn("turn_on")
+    assert hass.states.get(entity).state == "off"

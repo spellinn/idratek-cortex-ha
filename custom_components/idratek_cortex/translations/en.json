@@ -86,6 +86,9 @@
     },
     "unsupported_mode": {
       "message": "This thermostat does not support the mode {mode}."
+    },
+    "spur_not_changed": {
+      "message": "Cortex did not confirm the change to spur {spur} of {name}."
     }
   },
   "entity": {
@@ -129,6 +132,11 @@
       },
       "spur_current": {
         "name": "Spur {spur} current"
+      }
+    },
+    "switch": {
+      "spur_power": {
+        "name": "Spur {spur} power"
       }
     }
   },
