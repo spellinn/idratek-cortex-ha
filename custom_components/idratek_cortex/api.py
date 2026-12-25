@@ -150,6 +150,7 @@ class CortexClient:
         try:
             return json.loads(text)
         except ValueError as err:
+            LOGGER.debug("Non-JSON reply from %s: %.200r", path, text)
             raise CortexApiError(f"Invalid JSON from {path}") from err
 
     # ------------------------------------------------------------------ reads

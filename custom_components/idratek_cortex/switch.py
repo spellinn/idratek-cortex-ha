@@ -118,21 +118,27 @@ class CortexSpurSwitch(CortexEntity, SwitchEntity):
         client = self.coordinator.client
         obj = self._object
         prop = SPUR_RELAY_PROPERTY.format(self._spur)
-        try:
+        error: CortexApiError | None = None
+        # Cortex can apply a property write yet answer with something that is not
+        # JSON, so the state read back decides success, not the reply. The second
+        # form (object name) is only tried if the first changed nothing.
+        for target in (obj.object_id, obj.name):
             try:
-                await client.set_property(obj.object_id, prop, int(on))
-            except CortexApiError:
-                # The API also accepts the object's name; setting twice is harmless.
-                await client.set_property(obj.name, prop, int(on))
-        except CortexError as err:
-            raise _command_error(err, obj.name) from err
-        await self.coordinator.async_confirm_command(obj.object_id)
-        if self.is_on is not on:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="spur_not_changed",
-                translation_placeholders={"name": obj.name, "spur": str(self._spur)},
-            )
+                await client.set_property(target, prop, int(on))
+            except CortexApiError as err:
+                error = err
+            except CortexError as err:
+                raise _command_error(err, obj.name) from err
+            await self.coordinator.async_confirm_command(obj.object_id)
+            if self.is_on is on:
+                return
+        if error:
+            raise _command_error(error, obj.name) from error
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="spur_not_changed",
+            translation_placeholders={"name": obj.name, "spur": str(self._spur)},
+        )
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Connect the spur."""

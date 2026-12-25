@@ -633,8 +633,20 @@ async def test_spur_switch(hass, mock_client, mock_config_entry, ports) -> None:
     await turn("turn_on")
     assert hass.states.get(entity).state == "on"
 
-    # Falls back to the object name if Cortex rejects the ID.
+    # As seen live: the write is applied but the reply is not JSON.
+    async def applied_bad_reply(object_id, name, value) -> None:
+        await accept(object_id, name, value)
+        raise CortexApiError("Invalid JSON")
+
     mock_client.set_property.reset_mock()
+    mock_client.set_property.side_effect = applied_bad_reply
+    await turn("turn_off")
+    assert hass.states.get(entity).state == "off"
+    mock_client.set_property.assert_awaited_once()
+    await turn("turn_on")
+    assert hass.states.get(entity).state == "on"
+
+    # Falls back to the object name if Cortex rejects the ID.
     calls = []
 
     async def name_only(object_id, name, value) -> None:
@@ -647,8 +659,9 @@ async def test_spur_switch(hass, mock_client, mock_config_entry, ports) -> None:
     await turn("turn_off")
     assert calls == ["53", "Power Supply"]
 
-    # A write that Cortex ignores is reported, not shown as success.
-    mock_client.set_property.side_effect = None
-    with pytest.raises(HomeAssistantError):
-        await turn("turn_on")
-    assert hass.states.get(entity).state == "off"
+    # A write that changes nothing is reported, whether or not the reply was bad.
+    for failure in (None, CortexApiError("420")):
+        mock_client.set_property.side_effect = failure
+        with pytest.raises(HomeAssistantError):
+            await turn("turn_on")
+        assert hass.states.get(entity).state == "off"

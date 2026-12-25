@@ -40,7 +40,7 @@ Each Idratek Intelligent Power Supply appears as a device with:
 - The switch shows the state Cortex is requesting. The API does not report the actual relay position, so check the spur current and fault sensors.
 - If Cortex has "Node fault recovery by spur re-powering" enabled, it may react to modules going silent. This has not been tested with a spur switched off from Home Assistant.
 - To reset a tripped spur, turn it off and on again. Find the fault first: the Cortex help warns that reconnecting onto a fault can blow the spur fuse.
-- The `RelayState` property names come from the Cortex program rather than its help.
+- The `RelayState` property names come from the Cortex program rather than its help. Cortex may answer a successful write with a reply that is not JSON, so from 2.10.1 the switch relies on reading the state back.
 
 The Cortex re-powering inputs (ports 3 to 10) are not exposed. Values are read at each poll, not pushed. Mains power loss and the fault sensors have only been seen in their normal (off) state.
 
