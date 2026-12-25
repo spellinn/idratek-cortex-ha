@@ -14,6 +14,7 @@ from custom_components.idratek_cortex.api import (
     PortReading,
 )
 from custom_components.idratek_cortex.const import DOMAIN
+from custom_components.idratek_cortex.coordinator import parse_spurs
 from custom_components.idratek_cortex.push import (
     name_aliases,
     normalise_key,
@@ -563,3 +564,41 @@ async def test_dim_ignores_on_off_lights_and_reports_errors(
     mock_client.write_port_value.side_effect = CortexApiError("refused")
     with pytest.raises(HomeAssistantError):
         await _dim(hass, "dim_up")
+
+
+async def test_power_supply(
+    hass, hass_client_no_auth, mock_client, mock_config_entry, ports
+) -> None:
+    await _setup(hass, mock_config_entry)
+    state = hass.states.get
+
+    total = state("sensor.power_supply_supply_current")
+    assert total.state == "429.0"
+    assert total.attributes["unit_of_measurement"] == "mA"
+    assert state("sensor.power_supply_spur_1_current").state == "137.0"
+    assert state("sensor.power_supply_spur_4_current").state == "151.0"
+    assert state("binary_sensor.power_supply_mains_power_loss").state == "off"
+    assert state("binary_sensor.power_supply_tamper").state == "off"
+    fault = state("binary_sensor.power_supply_spur_2_fault")
+    assert fault.state == "off"
+    assert fault.attributes["relay_requested"] is True
+
+    # A pushed number must not turn the mains sensor on: Value is 100 when normal.
+    client = await hass_client_no_auth()
+    await client.get(f"/api/webhook/{DOMAIN}_{mock_config_entry.entry_id}?53_11=100")
+    await hass.async_block_till_done()
+    assert state("binary_sensor.power_supply_mains_power_loss").state == "off"
+
+
+def test_parse_spurs() -> None:
+    spurs = parse_spurs(
+        [
+            {"SpurNumber": "1", "Current": "1200ma", "CurrentFault": "1", "BusFault": "0"},
+            {"SpurNumber": "2", "Current": "?", "CurrentFault": "x"},
+            {"Current": "1ma"},
+        ]
+    )
+    assert list(spurs) == [1, 2]
+    assert spurs[1].current == 1200 and spurs[1].current_fault is True
+    assert spurs[2].current is None and spurs[2].current_fault is None
+    assert parse_spurs(None) == {}

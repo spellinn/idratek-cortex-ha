@@ -95,6 +95,15 @@
       },
       "dark": {
         "name": "Dark"
+      },
+      "mains_power_loss": {
+        "name": "Mains power loss"
+      },
+      "tamper": {
+        "name": "Tamper"
+      },
+      "spur_fault": {
+        "name": "Spur {spur} fault"
       }
     },
     "button": {
@@ -114,6 +123,12 @@
     "sensor": {
       "dewpoint": {
         "name": "Dew point"
+      },
+      "supply_current": {
+        "name": "Supply current"
+      },
+      "spur_current": {
+        "name": "Spur {spur} current"
       }
     }
   },

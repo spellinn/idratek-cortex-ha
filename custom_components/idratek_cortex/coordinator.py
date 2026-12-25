@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
+import re
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -32,9 +34,46 @@ from .const import (
     SUPPORTED_TYPES,
     TYPE_DIMMER,
     TYPE_HVAC,
+    TYPE_PSU,
 )
 
 type CortexConfigEntry = ConfigEntry[CortexCoordinator]
+
+
+@dataclass(frozen=True, slots=True)
+class SpurReading:
+    """One power supply feed, from the IntelligentPowerSupply "Spur" property."""
+
+    current: float | None  # mA
+    relay_requested: bool | None
+    current_fault: bool | None
+    bus_fault: bool | None
+
+
+def parse_spurs(raw: Any) -> dict[int, SpurReading]:
+    """Parse the Spur list, whose values are text such as " 137ma" and "0"."""
+
+    def flag(value: Any) -> bool | None:
+        return {"0": False, "1": True}.get(str(value).strip())
+
+    spurs: dict[int, SpurReading] = {}
+    for item in [raw] if isinstance(raw, dict) else raw or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            number = int(item["SpurNumber"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        current = re.fullmatch(
+            r"\s*(\d+(?:[.,]\d+)?)\s*ma\s*", str(item.get("Current")), re.IGNORECASE
+        )
+        spurs[number] = SpurReading(
+            current=float(current[1].replace(",", ".")) if current else None,
+            relay_requested=flag(item.get("RequestedRelayState")),
+            current_fault=flag(item.get("CurrentFault")),
+            bus_fault=flag(item.get("BusFault")),
+        )
+    return spurs
 
 
 @dataclass(slots=True)
@@ -44,6 +83,7 @@ class CortexObjectState:
     ports: dict[int, PortReading] = field(default_factory=dict)
     hvac_mode: int | None = None  # HVACMode property: 0 off, 1 heat, 2 cool, 3 auto
     paint_string: str | None = None  # fallback mode source, e.g. "H 22.00"
+    spurs: dict[int, SpurReading] = field(default_factory=dict)  # power supply only
 
     def __eq__(self, other: object) -> bool:
         """Compare by content so always_update=False can suppress no-op updates."""
@@ -52,6 +92,7 @@ class CortexObjectState:
             and self.ports == other.ports
             and self.hvac_mode == other.hvac_mode
             and self.paint_string == other.paint_string
+            and self.spurs == other.spurs
         )
 
 
@@ -174,6 +215,9 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
             *(self.client.read_port(obj.object_id, port) for port in ports)
         )
         state = CortexObjectState(ports=dict(zip(ports, readings, strict=True)))
+        if obj.type == TYPE_PSU:
+            props = await self.client.get_properties(obj.object_id)
+            state.spurs = parse_spurs(props.get("Spur"))
         if obj.type == TYPE_HVAC:
             props = await self.client.get_properties(obj.object_id)
             try:
@@ -257,7 +301,9 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         obj = self.objects.get(object_id)
         if obj is None or not self.data or object_id not in self.data:
             return None
-        if port not in READ_PORTS[obj.type]:
+        # A power supply is only read: its Mains Power Loss port reports Value 100
+        # while its State is false, so a pushed number cannot be trusted.
+        if obj.type == TYPE_PSU or port not in READ_PORTS[obj.type]:
             return None
         value = parse_cortex_number(raw_value)
         if value is None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -29,6 +30,7 @@ async def async_get_config_entry_diagnostics(
             oid: {
                 "hvac_mode": state.hvac_mode,
                 "paint_string": state.paint_string,
+                "spurs": {str(n): asdict(s) for n, s in state.spurs.items()},
                 "ports": {
                     str(p): {"value": r.value, "state": r.state}
                     for p, r in state.ports.items()

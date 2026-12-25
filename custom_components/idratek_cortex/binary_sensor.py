@@ -1,4 +1,4 @@
-"""Binary sensors: Room occupancy, Motion, Door and LightLevel dark state."""
+"""Binary sensors: occupancy, motion, door, dark and power supply problems."""
 
 from __future__ import annotations
 
@@ -13,7 +13,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import CortexObject
-from .const import TYPE_DOOR, TYPE_LIGHTLEVEL, TYPE_MOTION, TYPE_ROOM
+from .const import (
+    PSU_SPURS,
+    TYPE_DOOR,
+    TYPE_LIGHTLEVEL,
+    TYPE_MOTION,
+    TYPE_PSU,
+    TYPE_ROOM,
+)
 from .coordinator import CortexConfigEntry, CortexCoordinator
 from .entity import CortexEntity, async_add_object_entities
 
@@ -63,6 +70,21 @@ DESCRIPTIONS: dict[str, tuple[CortexBinarySensorDescription, ...]] = {
     TYPE_LIGHTLEVEL: (
         CortexBinarySensorDescription(key="dark", translation_key="dark", port=1),
     ),
+    # Both use the port State: Mains Power Loss reports Value 100 while State is false.
+    TYPE_PSU: (
+        CortexBinarySensorDescription(
+            key="mains_power_loss",
+            translation_key="mains_power_loss",
+            port=11,
+            device_class=BinarySensorDeviceClass.PROBLEM,
+        ),
+        CortexBinarySensorDescription(
+            key="tamper",
+            translation_key="tamper",
+            port=0,
+            device_class=BinarySensorDeviceClass.TAMPER,
+        ),
+    ),
 }
 
 
@@ -76,8 +98,15 @@ async def async_setup_entry(
         entry,
         async_add_entities,
         lambda coordinator, obj: [
-            CortexBinarySensor(coordinator, obj, description)
-            for description in DESCRIPTIONS.get(obj.type, ())
+            *(
+                CortexBinarySensor(coordinator, obj, description)
+                for description in DESCRIPTIONS.get(obj.type, ())
+            ),
+            *(
+                CortexSpurFaultSensor(coordinator, obj, spur)
+                for spur in range(1, PSU_SPURS + 1)
+                if obj.type == TYPE_PSU
+            ),
         ],
     )
 
@@ -102,3 +131,42 @@ class CortexBinarySensor(CortexEntity, BinarySensorEntity):
         """Return the port State."""
         reading = self.port(self.entity_description.port)
         return reading.state if reading else None
+
+
+class CortexSpurFaultSensor(CortexEntity, BinarySensorEntity):
+    """On when a power supply spur has a current or bus fault."""
+
+    _attr_translation_key = "spur_fault"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(
+        self, coordinator: CortexCoordinator, obj: CortexObject, spur: int
+    ) -> None:
+        """Initialise the sensor."""
+        super().__init__(coordinator, obj, f"spur_{spur}_fault")
+        self._spur = spur
+        self._attr_translation_placeholders = {"spur": str(spur)}
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return true if either fault is set, None if neither can be read."""
+        state = self.object_state
+        if not state or not (reading := state.spurs.get(self._spur)):
+            return None
+        faults = (reading.current_fault, reading.bus_fault)
+        if any(faults):
+            return True
+        return None if None in faults else False
+
+    @property
+    def extra_state_attributes(self) -> dict[str, bool | None]:
+        """Say which fault it is, and whether Cortex wants the spur powered."""
+        state = self.object_state
+        reading = state.spurs.get(self._spur) if state else None
+        if reading is None:
+            return {}
+        return {
+            "current_fault": reading.current_fault,
+            "bus_fault": reading.bus_fault,
+            "relay_requested": reading.relay_requested,
+        }

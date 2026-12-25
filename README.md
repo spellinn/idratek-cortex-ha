@@ -19,8 +19,20 @@ Built against the Home Assistant developer documentation (Building integrations,
 | Humidity | sensor (humidity, %) and dew point sensor (°C) | 0 (Humidity Output), 5 (Dewpoint Output) | read only | Pushable: `<Name.Humidity Output=?>` |
 | LightLevel | sensor (no unit) and Dark binary sensor | 0 (Light Level Output), 1 (Dark Output) | read only | The Light Level scale is not documented, so no unit or illuminance class is set. Dark is on when it is dark |
 | HVAC | climate | demand ports 17 (heat) and 18 (cool) | mode via the `HVACMode` property (0 Off, 1 Heat, 2 Cool, 3 Auto) | Room temp port 0, setpoint out 46 (cool 47), temporary setpoint in 31 (cool 32) |
+| IntelligentPowerSupply | sensors (supply and spur current, mA), binary sensors (mains power loss, tamper, spur faults) | 0 (Tamper switch), 1 (Supply Current Output), 11 (Mains Power Loss); spurs from the `Spur` property | read only | From 2.9.0. See "Power supply" |
 
 Temperatures are plain degrees Celsius (for example 22.78), not tenths. A cooling setpoint of -1000 means cooling is disabled, so only Off and Heat are offered.
+
+### Power supply
+
+Each Idratek Intelligent Power Supply appears as a device with:
+
+- **Supply current**: the total in mA.
+- **Spur 1 to 4 current**: the current on each feed in mA.
+- **Spur 1 to 4 fault**: on when Cortex reports a current or bus fault. Attributes show which, and whether the spur's relay is requested on.
+- **Mains power loss** and **Tamper**.
+
+It is read only. The Cortex inputs that re-power spurs are deliberately left out, because using them cuts power to the modules on that spur. Values are read at each poll, not pushed. Mains power loss and the fault sensors have only been seen in their normal (off) state.
 
 ## Examples in Home Assistant
 

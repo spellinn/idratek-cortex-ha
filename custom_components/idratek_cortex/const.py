@@ -44,6 +44,8 @@ TYPE_DOOR = "Door"
 TYPE_TEMPERATURE = "Temperature"
 TYPE_HUMIDITY = "Humidity"
 TYPE_LIGHTLEVEL = "LightLevel"
+TYPE_PSU = "IntelligentPowerSupply"
+PSU_SPURS = 4  # feeds on an Intelligent Power Supply (Cortex help)
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +127,8 @@ READ_PORTS: dict[str, tuple[int, ...]] = {
     TYPE_TEMPERATURE: (0,),  # 0 Temperature Output, plain degrees Celsius
     TYPE_HUMIDITY: (0, 5),  # 0 Humidity Output (%), 5 Dewpoint Output (degrees Celsius)
     TYPE_LIGHTLEVEL: (0, 1),  # 0 Light Level Output (scale unknown), 1 Dark Output (true = dark)
+    # 0 Tamper switch, 1 Supply Current Output (mA), 11 Mains Power Loss
+    TYPE_PSU: (0, 1, 11),
 }
 
 # Ports worth pushing from a Cortex Web API Client, with their Cortex descriptions.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from unittest.mock import AsyncMock, patch
+from unittest.mock import DEFAULT, AsyncMock, patch
 
 import pytest
 
@@ -24,7 +24,13 @@ OBJECTS = {
     "108": CortexObject("108", "Kitchen Humidity", "Humidity", "Kitchen", {}),
     "113": CortexObject("113", "Kitchen LightLevel", "LightLevel", "Kitchen", {}),
     "266": CortexObject("266", "Front bedroom Door", "Door", "Front bedroom", {}),
+    "53": CortexObject("53", "Power Supply", "IntelligentPowerSupply", "45HVC", {}),
 }
+SPURS = [
+    {"SpurNumber": str(n), "Current": current, "RequestedRelayState": "1",
+     "CurrentFault": "0", "BusFault": "0"}
+    for n, current in enumerate((" 137ma", "  88ma", "  53ma", " 151ma"), start=1)
+]
 PORTS = {
     ("178", 15): PortReading(0.0, True),
     ("178", 13): PortReading(80.0, False),
@@ -44,6 +50,9 @@ PORTS = {
     ("108", 5): PortReading(10.584, False),
     ("113", 0): PortReading(14.0, False),
     ("113", 1): PortReading(100.0, True),
+    ("53", 0): PortReading(0.0, False),
+    ("53", 1): PortReading(429.0, False),
+    ("53", 11): PortReading(100.0, False),  # as seen live: Value 100, State false
 }
 
 
@@ -82,6 +91,10 @@ def mock_client(ports) -> Generator[AsyncMock]:
         client.get_objects.return_value = OBJECTS
         client.read_port.side_effect = lambda oid, port: ports[(oid, port)]
         client.get_properties.return_value = {"IDNumber": "42", "HVACMode": "1"}
+        # The power supply has its own properties; others use return_value above.
+        client.get_properties.side_effect = lambda oid: (
+            {"IDNumber": "53", "Spur": [dict(s) for s in SPURS]} if oid == "53" else DEFAULT
+        )
         client.get_object.return_value = CortexObject(
             "42", "Front Bedroom Radiator", "HVAC", None, {"PaintString": "H 22.00"}
         )

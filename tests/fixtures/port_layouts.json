@@ -1044,5 +1044,63 @@
    "Icon on time",
    "ValueOut"
   ]
+ },
+ "IntelligentPowerSupply": {
+  "0": [
+   "Tamper switch",
+   "Out"
+  ],
+  "1": [
+   "Supply Current Output",
+   "ValueOut"
+  ],
+  "10": [
+   "Activate spur 4 re-powering",
+   "In"
+  ],
+  "11": [
+   "Mains Power Loss",
+   "Out"
+  ],
+  "2": [
+   "Warnings to message services",
+   "Out"
+  ],
+  "3": [
+   "Cancel spur 1 re-powering",
+   "In"
+  ],
+  "4": [
+   "Cancel spur 2 re-powering",
+   "In"
+  ],
+  "5": [
+   "Cancel spur 3 re-powering",
+   "In"
+  ],
+  "6": [
+   "Cancel spur 4 re-powering",
+   "In"
+  ],
+  "7": [
+   "Activate spur 1 re-powering",
+   "In"
+  ],
+  "8": [
+   "Activate spur 2 re-powering",
+   "In"
+  ],
+  "9": [
+   "Activate spur 3 re-powering",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
  }
 }

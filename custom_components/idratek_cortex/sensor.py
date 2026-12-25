@@ -1,4 +1,4 @@
-"""Sensors: Cortex Temperature, Humidity and LightLevel objects."""
+"""Sensors: Temperature, Humidity, LightLevel and power supply current."""
 
 from __future__ import annotations
 
@@ -10,12 +10,18 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfElectricCurrent, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import CortexObject
-from .const import TYPE_HUMIDITY, TYPE_LIGHTLEVEL, TYPE_TEMPERATURE
+from .const import (
+    PSU_SPURS,
+    TYPE_HUMIDITY,
+    TYPE_LIGHTLEVEL,
+    TYPE_PSU,
+    TYPE_TEMPERATURE,
+)
 from .coordinator import CortexConfigEntry, CortexCoordinator
 from .entity import CortexEntity, async_add_object_entities
 
@@ -75,6 +81,17 @@ DESCRIPTIONS: dict[str, tuple[CortexSensorDescription, ...]] = {
             suggested_display_precision=1,
         ),
     ),
+    TYPE_PSU: (
+        CortexSensorDescription(
+            key="supply_current",
+            translation_key="supply_current",
+            port=1,  # Supply Current Output, the total of the four spurs
+            device_class=SensorDeviceClass.CURRENT,
+            native_unit_of_measurement=UnitOfElectricCurrent.MILLIAMPERE,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=0,
+        ),
+    ),
 }
 
 
@@ -88,8 +105,15 @@ async def async_setup_entry(
         entry,
         async_add_entities,
         lambda coordinator, obj: [
-            CortexSensor(coordinator, obj, description)
-            for description in DESCRIPTIONS.get(obj.type, ())
+            *(
+                CortexSensor(coordinator, obj, description)
+                for description in DESCRIPTIONS.get(obj.type, ())
+            ),
+            *(
+                CortexSpurCurrentSensor(coordinator, obj, spur)
+                for spur in range(1, PSU_SPURS + 1)
+                if obj.type == TYPE_PSU
+            ),
         ],
     )
 
@@ -116,3 +140,28 @@ class CortexSensor(CortexEntity, SensorEntity):
         if reading is None or reading.value is None or reading.value < INVALID_BELOW:
             return None
         return reading.value
+
+
+class CortexSpurCurrentSensor(CortexEntity, SensorEntity):
+    """Current drawn on one power supply spur."""
+
+    _attr_translation_key = "spur_current"
+    _attr_device_class = SensorDeviceClass.CURRENT
+    _attr_native_unit_of_measurement = UnitOfElectricCurrent.MILLIAMPERE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+    def __init__(
+        self, coordinator: CortexCoordinator, obj: CortexObject, spur: int
+    ) -> None:
+        """Initialise the sensor."""
+        super().__init__(coordinator, obj, f"spur_{spur}_current")
+        self._spur = spur
+        self._attr_translation_placeholders = {"spur": str(spur)}
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the spur current in mA."""
+        state = self.object_state
+        reading = state.spurs.get(self._spur) if state else None
+        return reading.current if reading else None
