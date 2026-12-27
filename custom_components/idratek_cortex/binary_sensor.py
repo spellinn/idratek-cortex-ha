@@ -1,4 +1,4 @@
-"""Binary sensors: occupancy, motion, door, dark and power supply problems."""
+"""Binary sensors: occupancy, motion, door, dark, heating and power supply."""
 
 from __future__ import annotations
 
@@ -15,7 +15,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import CortexObject
 from .const import (
     PSU_SPURS,
+    TYPE_BOILER,
     TYPE_DOOR,
+    TYPE_HEATZONE,
     TYPE_LIGHTLEVEL,
     TYPE_MOTION,
     TYPE_PSU,
@@ -69,6 +71,22 @@ DESCRIPTIONS: dict[str, tuple[CortexBinarySensorDescription, ...]] = {
     # Dark Output: true means dark, so there is no matching device class (light is inverted).
     TYPE_LIGHTLEVEL: (
         CortexBinarySensorDescription(key="dark", translation_key="dark", port=1),
+    ),
+    TYPE_HEATZONE: (
+        CortexBinarySensorDescription(
+            key="valve",
+            name=None,
+            port=2,
+            device_class=BinarySensorDeviceClass.OPENING,
+        ),
+    ),
+    TYPE_BOILER: (
+        CortexBinarySensorDescription(
+            key="boiler",
+            name=None,
+            port=2,
+            device_class=BinarySensorDeviceClass.RUNNING,
+        ),
     ),
     # Both use the port State: Mains Power Loss reports Value 100 while State is false.
     TYPE_PSU: (

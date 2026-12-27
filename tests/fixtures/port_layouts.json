@@ -1102,5 +1102,267 @@
    "Icon on time",
    "ValueOut"
   ]
+ },
+ "HeatZone": {
+  "0": [
+   "Input from HVAC",
+   "In"
+  ],
+  "1": [
+   "Output To Boiler",
+   "Out"
+  ],
+  "2": [
+   "Set State (Output)",
+   "Out"
+  ],
+  "7": [
+   "Inhibit operation",
+   "In"
+  ],
+  "8": [
+   "On Set True",
+   "Out"
+  ],
+  "9": [
+   "On Set False",
+   "Out"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ],
+  "200": [
+   "Speak local",
+   "In"
+  ],
+  "201": [
+   "Speak broadcast",
+   "In"
+  ],
+  "202": [
+   "Display local",
+   "In"
+  ],
+  "203": [
+   "Display broadcast",
+   "In"
+  ]
+ },
+ "Boiler": {
+  "0": [
+   "Input from Heat Zones or Radiator or HVAC",
+   "In"
+  ],
+  "1": [
+   "Demand for extra heating",
+   "Out"
+  ],
+  "2": [
+   "Set State (Output)",
+   "ValueOut"
+  ],
+  "3": [
+   "Triggered when turned On",
+   "Out"
+  ],
+  "4": [
+   "Triggered when turned Off",
+   "Out"
+  ],
+  "5": [
+   "Triggered when changed",
+   "Out"
+  ],
+  "6": [
+   "Inhibit operation",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "AnalogueSignal": {
+  "0": [
+   "Speak local",
+   "In"
+  ],
+  "1": [
+   "Speak broadcast",
+   "In"
+  ],
+  "2": [
+   "Scaled Level",
+   "ValueOut"
+  ],
+  "3": [
+   "Speak Min Max Local",
+   "In"
+  ],
+  "4": [
+   "Speak Min Max Broadcast",
+   "In"
+  ],
+  "5": [
+   "Scaled Level Differential",
+   "ValueOut"
+  ],
+  "6": [
+   "Display Min Max Local",
+   "In"
+  ],
+  "7": [
+   "Display Min Max Broadcast",
+   "In"
+  ],
+  "8": [
+   "Raw Level",
+   "ValueOut"
+  ],
+  "9": [
+   "Alternative signal source",
+   "ValueIn"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "Macro": {
+  "0": [
+   "Start",
+   "In"
+  ],
+  "1": [
+   "Stop",
+   "In"
+  ],
+  "2": [
+   "Pause",
+   "In"
+  ],
+  "3": [
+   "Monitoring Input",
+   "In"
+  ],
+  "4": [
+   "Speak local",
+   "In"
+  ],
+  "5": [
+   "Speak broadcast",
+   "In"
+  ],
+  "6": [
+   "Continue",
+   "In"
+  ],
+  "7": [
+   "Start Pending",
+   "In"
+  ],
+  "8": [
+   "Enable",
+   "In"
+  ],
+  "9": [
+   "Disable",
+   "In"
+  ],
+  "10": [
+   "Display local",
+   "In"
+  ],
+  "11": [
+   "Display broadcast",
+   "In"
+  ],
+  "12": [
+   "Busy",
+   "Out"
+  ],
+  "13": [
+   "Wait for event timeout",
+   "Out"
+  ],
+  "14": [
+   "Macro Trigger output",
+   "Out"
+  ],
+  "15": [
+   "Temporary Edit Port for tags",
+   "In"
+  ],
+  "16": [
+   "Toggle",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ]
+ },
+ "RemoteControlHandset": {
+  "3": [
+   "On",
+   "In"
+  ],
+  "4": [
+   "Off",
+   "In"
+  ],
+  "5": [
+   "Cable input",
+   "In"
+  ],
+  "6": [
+   "Sonos input",
+   "In"
+  ],
+  "7": [
+   "XBox input",
+   "In"
+  ],
+  "8": [
+   "Volume up",
+   "In"
+  ],
+  "9": [
+   "Volume down",
+   "In"
+  ],
+  "90": [
+   "Icon off time",
+   "ValueOut"
+  ],
+  "91": [
+   "Icon on time",
+   "ValueOut"
+  ],
+  "1000": [
+   "Learn Handset",
+   "In"
+  ],
+  "1001": [
+   "Stop Learning",
+   "In"
+  ]
  }
 }

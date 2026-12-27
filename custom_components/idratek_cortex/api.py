@@ -30,6 +30,10 @@ class CortexApiError(CortexError):
     """The controller returned an unexpected response."""
 
 
+class CortexReplyError(CortexApiError):
+    """Cortex accepted the request (HTTP 2xx) but the reply was not JSON."""
+
+
 @dataclass(frozen=True, slots=True)
 class CortexObject:
     """A Cortex control object as listed by /api/v1/Objects.json."""
@@ -151,7 +155,7 @@ class CortexClient:
             return json.loads(text)
         except ValueError as err:
             LOGGER.debug("Non-JSON reply from %s: %.200r", path, text)
-            raise CortexApiError(f"Invalid JSON from {path}") from err
+            raise CortexReplyError(f"Invalid JSON from {path}") from err
 
     # ------------------------------------------------------------------ reads
     async def get_objects(self) -> dict[str, CortexObject]:
@@ -243,6 +247,23 @@ class CortexClient:
             f"{quote(str(value), safe='')}",
             json_body={},
         )
+
+    async def press(self, object_id: str, port: int) -> None:
+        """Pulse an In port exactly once: POST /json/objects/<id>?<port>=1.
+
+        For commands where a second send matters (infrared volume or power,
+        macros), so there is no fallback form and no retry. Confirmed on a live
+        controller, which answers 404 for a port that does not exist.
+        """
+        path = f"/json/objects/{quote(object_id, safe='')}?{int(port)}=1"
+        try:
+            data = await self._request("POST", path, json_body={})
+        except CortexReplyError as err:
+            LOGGER.debug("Command sent, reply unreadable: %s", err)
+            return
+        reply = data.get("CortexAPI") if isinstance(data, dict) else None
+        if isinstance(reply, dict) and str(reply.get("Code", "200")) != "200":
+            raise CortexApiError(f"Cortex replied {reply['Code']}: {reply.get('Message')}")
 
     async def trigger(self, object_name: str, object_id: str, description: str, port: int) -> None:
         """Fire an In port.

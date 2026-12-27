@@ -17,6 +17,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import CortexObject
 from .const import (
     PSU_SPURS,
+    TYPE_ANALOGUE,
     TYPE_HUMIDITY,
     TYPE_LIGHTLEVEL,
     TYPE_PSU,
@@ -110,6 +111,11 @@ async def async_setup_entry(
                 for description in DESCRIPTIONS.get(obj.type, ())
             ),
             *(
+                [CortexAnalogueSensor(coordinator, obj)]
+                if obj.type == TYPE_ANALOGUE
+                else []
+            ),
+            *(
                 CortexSpurCurrentSensor(coordinator, obj, spur)
                 for spur in range(1, PSU_SPURS + 1)
                 if obj.type == TYPE_PSU
@@ -137,6 +143,33 @@ class CortexSensor(CortexEntity, SensorEntity):
     def native_value(self) -> float | None:
         """Return the port value, or None when the source is missing."""
         reading = self.port(self.entity_description.port)
+        if reading is None or reading.value is None or reading.value < INVALID_BELOW:
+            return None
+        return reading.value
+
+
+class CortexAnalogueSensor(CortexEntity, SensorEntity):
+    """A Cortex AnalogueSignal: its Scaled Level.
+
+    Cortex does not report the unit, so only signals named as temperatures are
+    given one.
+    """
+
+    _attr_name = None
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: CortexCoordinator, obj: CortexObject) -> None:
+        """Initialise the sensor."""
+        super().__init__(coordinator, obj, "level")
+        if "temperature" in obj.name.casefold():
+            self._attr_device_class = SensorDeviceClass.TEMPERATURE
+            self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the scaled level, or None when the source is missing."""
+        reading = self.port(2)
         if reading is None or reading.value is None or reading.value < INVALID_BELOW:
             return None
         return reading.value

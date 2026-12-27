@@ -1,4 +1,4 @@
-"""Button platform: hub actions, and feeding motion into Cortex Room objects."""
+"""Button platform: hub actions, Room inputs, macros and infrared commands."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from homeassistant.components import persistent_notification
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import CortexError, CortexObject
-from .const import DOMAIN, TYPE_ROOM
+from .const import DOMAIN, MACRO_START, TYPE_MACRO, TYPE_REMOTE, TYPE_ROOM
 from .coordinator import CortexConfigEntry, CortexCoordinator
 from .entity import CortexEntity, async_add_object_entities
 from .light import _command_error
@@ -61,11 +61,41 @@ async def async_setup_entry(
         entry,
         async_add_entities,
         lambda coordinator, obj: [
-            CortexRoomButton(coordinator, obj, description)
-            for description in ROOM_BUTTONS
-            if obj.type == TYPE_ROOM
+            *(
+                CortexRoomButton(coordinator, obj, description)
+                for description in ROOM_BUTTONS
+                if obj.type == TYPE_ROOM
+            ),
+            *(
+                [CortexMacroButton(coordinator, obj)]
+                if obj.type == TYPE_MACRO
+                else []
+            ),
         ],
     )
+
+    # A remote can learn new commands later, so these are tracked per port.
+    coordinator = entry.runtime_data
+    known: set[tuple[str, int]] = set()
+
+    @callback
+    def _add_commands() -> None:
+        new = [
+            (obj, port)
+            for oid, obj in coordinator.objects.items()
+            if obj.type == TYPE_REMOTE and (state := coordinator.data.get(oid))
+            for port in state.commands
+            if (oid, port) not in known
+        ]
+        if not new:
+            return
+        known.update((obj.object_id, port) for obj, port in new)
+        async_add_entities(
+            [CortexRemoteButton(coordinator, obj, port) for obj, port in new]
+        )
+
+    _add_commands()
+    entry.async_on_unload(coordinator.async_add_listener(_add_commands))
 
 
 class CortexHubButton(CoordinatorEntity[CortexCoordinator], ButtonEntity):
@@ -151,3 +181,60 @@ class CortexRoomButton(CortexEntity, ButtonEntity):
         except CortexError as err:
             raise _command_error(err, self._object.name) from err
         self.coordinator.schedule_refresh(self._object.object_id)
+
+
+class CortexMacroButton(CortexEntity, ButtonEntity):
+    """Start a Cortex Macro."""
+
+    _attr_name = None
+
+    def __init__(self, coordinator: CortexCoordinator, obj: CortexObject) -> None:
+        """Initialise the button."""
+        super().__init__(coordinator, obj, "run")
+
+    async def async_press(self) -> None:
+        """Start the macro, then re-read everything it may have changed."""
+        try:
+            await self.coordinator.client.press(self._object.object_id, MACRO_START)
+        except CortexError as err:
+            raise _command_error(err, self._object.name) from err
+        self.coordinator.schedule_full_refresh()
+
+
+class CortexRemoteButton(CortexEntity, ButtonEntity):
+    """Send one learned infrared command. There is no feedback from the device."""
+
+    def __init__(
+        self, coordinator: CortexCoordinator, obj: CortexObject, port: int
+    ) -> None:
+        """Initialise the button."""
+        super().__init__(coordinator, obj, f"command_{port}")
+        self._command_port = port
+        self._command = coordinator.data[obj.object_id].commands[port]
+
+    @property
+    def name(self) -> str:
+        """The command's name in Cortex, following a rename."""
+        state = self.object_state
+        if state:
+            self._command = state.commands.get(self._command_port, self._command)
+        return self._command
+
+    @property
+    def available(self) -> bool:
+        """Unavailable once Cortex no longer lists the command."""
+        state = self.object_state
+        return (
+            super().available
+            and state is not None
+            and self._command_port in state.commands
+        )
+
+    async def async_press(self) -> None:
+        """Send the command once."""
+        try:
+            await self.coordinator.client.press(
+                self._object.object_id, self._command_port
+            )
+        except CortexError as err:
+            raise _command_error(err, self._object.name) from err

@@ -137,6 +137,9 @@
     "switch": {
       "spur_power": {
         "name": "Spur {spur} power"
+      },
+      "macro_enabled": {
+        "name": "Enabled"
       }
     }
   },

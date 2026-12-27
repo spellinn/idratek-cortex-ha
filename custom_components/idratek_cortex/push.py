@@ -19,8 +19,11 @@ from .const import (
     DOMAIN,
     LOGGER,
     PUSH_PORTS,
+    TYPE_ANALOGUE,
+    TYPE_BOILER,
     TYPE_DIMMER,
     TYPE_DOOR,
+    TYPE_HEATZONE,
     TYPE_HOMEEASY_LIGHT,
     TYPE_HUMIDITY,
     TYPE_LIGHT,
@@ -52,9 +55,12 @@ LIST_SECTIONS: tuple[tuple[str, frozenset[str]], ...] = (
     ),
     ("Doors", frozenset({TYPE_DOOR})),
     ("Room occupancy", frozenset({TYPE_ROOM})),
+    ("Heating", frozenset({TYPE_HEATZONE, TYPE_BOILER})),
     (
         "Sensors (optional, they change slowly)",
-        frozenset({TYPE_TEMPERATURE, TYPE_HUMIDITY, TYPE_LIGHTLEVEL}),
+        frozenset(
+            {TYPE_TEMPERATURE, TYPE_HUMIDITY, TYPE_LIGHTLEVEL, TYPE_ANALOGUE}
+        ),
     ),
 )
 DELAYED_HEADING = "Room delayed occupancy (optional)"

@@ -13,9 +13,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import CortexApiError, CortexError, CortexObject
 from .const import (
     DOMAIN,
+    MACRO_DISABLE,
+    MACRO_ENABLE,
     PSU_SPURS,
     SPUR_RELAY_PROPERTY,
     SWITCH_TYPES,
+    TYPE_MACRO,
     TYPE_PSU,
     SwitchedPorts,
 )
@@ -39,6 +42,11 @@ async def async_setup_entry(
             *(
                 [CortexSwitch(coordinator, obj, SWITCH_TYPES[obj.type])]
                 if obj.type in SWITCH_TYPES
+                else []
+            ),
+            *(
+                [CortexMacroSwitch(coordinator, obj)]
+                if obj.type == TYPE_MACRO
                 else []
             ),
             *(
@@ -147,3 +155,37 @@ class CortexSpurSwitch(CortexEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Disconnect the spur."""
         await self._set(False)
+
+
+class CortexMacroSwitch(CortexEntity, SwitchEntity):
+    """Enable or disable a Cortex Macro. Off by default in Home Assistant."""
+
+    _attr_translation_key = "macro_enabled"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: CortexCoordinator, obj: CortexObject) -> None:
+        """Initialise the switch."""
+        super().__init__(coordinator, obj, "enabled")
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the MacroEnabled property."""
+        state = self.object_state
+        return state.macro_enabled if state else None
+
+    async def _send(self, port: int) -> None:
+        obj = self._object
+        try:
+            await self.coordinator.client.press(obj.object_id, port)
+        except CortexError as err:
+            raise _command_error(err, obj.name) from err
+        await self.coordinator.async_confirm_command(obj.object_id)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Enable the macro."""
+        await self._send(MACRO_ENABLE)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Disable the macro."""
+        await self._send(MACRO_DISABLE)

@@ -45,6 +45,24 @@ TYPE_TEMPERATURE = "Temperature"
 TYPE_HUMIDITY = "Humidity"
 TYPE_LIGHTLEVEL = "LightLevel"
 TYPE_PSU = "IntelligentPowerSupply"
+TYPE_BOILER = "Boiler"
+TYPE_ANALOGUE = "AnalogueSignal"
+TYPE_MACRO = "Macro"
+TYPE_REMOTE = "RemoteControlHandset"
+
+# Macro In ports (live port list).
+MACRO_START, MACRO_ENABLE, MACRO_DISABLE = 0, 8, 9
+# A remote's In ports are its learned commands, apart from these.
+REMOTE_NON_COMMANDS = frozenset(
+    {
+        "Learn Handset",
+        "Stop Learning",
+        "Speak local",
+        "Speak broadcast",
+        "Display local",
+        "Display broadcast",
+    }
+)
 PSU_SPURS = 4  # feeds on an Intelligent Power Supply (Cortex help)
 # Writable property per spur, "1" on and "0" off. Not in the Cortex help: taken
 # from the property handler in CortexW10.exe. The In ports only manage re-powering.
@@ -132,6 +150,11 @@ READ_PORTS: dict[str, tuple[int, ...]] = {
     TYPE_LIGHTLEVEL: (0, 1),  # 0 Light Level Output (scale unknown), 1 Dark Output (true = dark)
     # 0 Tamper switch, 1 Supply Current Output (mA), 11 Mains Power Loss
     TYPE_PSU: (0, 1, 11),
+    TYPE_HEATZONE: (2,),  # 2 Set State (Output), true = valve open
+    TYPE_BOILER: (2,),  # 2 Set State (Output), true = boiler on
+    TYPE_ANALOGUE: (2,),  # 2 Scaled Level, in the units set up in Cortex
+    TYPE_MACRO: (),  # state is the MacroEnabled property
+    TYPE_REMOTE: (),  # state is the list of command ports
 }
 
 # Ports worth pushing from a Cortex Web API Client, with their Cortex descriptions.
@@ -147,10 +170,15 @@ PUSH_PORTS: dict[str, tuple[tuple[int, str], ...]] = {
     TYPE_HOMEEASY_LIGHT: ((15, "Set On (Output)"),),
     TYPE_ONOFFLOAD: ((16, "Set On (Output)"),),
     TYPE_DIMMER: ((15, "Set On (Output)"), (13, "Set Level (Output)")),
+    TYPE_HEATZONE: ((2, "Set State (Output)"),),
+    TYPE_BOILER: ((2, "Set State (Output)"),),
+    TYPE_ANALOGUE: ((2, "Scaled Level"),),
 }
 
 # Pushed values on these ports are decimals, so the Cortex tag keeps its decimal places.
-DECIMAL_PUSH_PORTS = frozenset({(TYPE_TEMPERATURE, 0), (TYPE_HUMIDITY, 0), (TYPE_LIGHTLEVEL, 0)})
+DECIMAL_PUSH_PORTS = frozenset(
+    {(TYPE_TEMPERATURE, 0), (TYPE_HUMIDITY, 0), (TYPE_LIGHTLEVEL, 0), (TYPE_ANALOGUE, 2)}
+)
 
 SUPPORTED_TYPES = frozenset(READ_PORTS)
 

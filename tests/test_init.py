@@ -27,7 +27,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from .conftest import OBJECTS, SPURS
+from .conftest import OBJECTS, REMOTE_PORTS, SPURS
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -665,3 +665,80 @@ async def test_spur_switch(hass, mock_client, mock_config_entry, ports) -> None:
         with pytest.raises(HomeAssistantError):
             await turn("turn_on")
         assert hass.states.get(entity).state == "off"
+
+
+async def test_heating_and_analogue_sensors(hass, mock_client, mock_config_entry) -> None:
+    await _setup(hass, mock_config_entry)
+    valve = hass.states.get("binary_sensor.lounge_radiator_valves")
+    assert (valve.state, valve.attributes["device_class"]) == ("on", "opening")
+    boiler = hass.states.get("binary_sensor.boiler")
+    assert (boiler.state, boiler.attributes["device_class"]) == ("off", "running")
+    temp = hass.states.get("sensor.dn1_temperature")
+    assert float(temp.state) == pytest.approx(26.4, abs=0.1)
+    assert temp.attributes["unit_of_measurement"] == "°C"
+
+
+async def test_macro_button_starts_once(
+    hass, mock_client, mock_config_entry, monkeypatch
+) -> None:
+    monkeypatch.setattr("custom_components.idratek_cortex.coordinator.CONFIRM_DELAY", 0)
+    await _setup(hass, mock_config_entry)
+    mock_client.press.assert_not_awaited()  # setup never runs anything
+
+    async def press() -> None:
+        await hass.services.async_call(
+            "button", "press", {"entity_id": "button.macro_lower_screen"}, blocking=True
+        )
+
+    await press()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    mock_client.press.assert_awaited_once_with("155", 0)
+    mock_client.trigger.assert_not_awaited()
+
+    mock_client.press.side_effect = CortexApiError("404")
+    with pytest.raises(HomeAssistantError):
+        await press()
+    assert mock_client.press.await_count == 2  # no retry
+
+
+async def test_macro_enable_switch(
+    hass, mock_client, mock_config_entry, monkeypatch
+) -> None:
+    monkeypatch.setattr("custom_components.idratek_cortex.coordinator.CONFIRM_DELAY", 0)
+    monkeypatch.setattr("custom_components.idratek_cortex.coordinator.COMMAND_SETTLE", 0)
+    await _setup(hass, mock_config_entry)
+    entity = "switch.macro_lower_screen_enabled"
+    assert hass.states.get(entity) is None  # disabled by default
+    er.async_get(hass).async_update_entity(entity, disabled_by=None)
+    await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity).state == "on"
+
+    for service, port in (("turn_off", 9), ("turn_on", 8)):
+        await hass.services.async_call(
+            "switch", service, {"entity_id": entity}, blocking=True
+        )
+        mock_client.press.assert_awaited_with("155", port)
+
+
+async def test_remote_commands(hass, mock_client, mock_config_entry) -> None:
+    await _setup(hass, mock_config_entry)
+    names = [s.entity_id for s in hass.states.async_all("button") if "amplifier" in s.entity_id]
+    assert sorted(names) == ["button.amplifier_on", "button.amplifier_volume_up"]
+    mock_client.press.assert_not_awaited()
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.amplifier_volume_up"}, blocking=True
+    )
+    mock_client.press.assert_awaited_once_with("404", 8)
+
+    # A newly learned command appears, and a removed one goes unavailable.
+    ports = [p for p in REMOTE_PORTS if p["PortNumber"] != "3"]
+    ports.append({"PortNumber": "9", "Type": "In", "Description": "Volume down"})
+    mock_client.get_object.side_effect = lambda oid: CortexObject(
+        oid, "Amplifier", "RemoteControlHandset", None, {"Port": ports}
+    )
+    await mock_config_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("button.amplifier_volume_down") is not None
+    assert hass.states.get("button.amplifier_on").state == "unavailable"

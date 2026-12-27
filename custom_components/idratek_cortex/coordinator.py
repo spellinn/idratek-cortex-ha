@@ -31,10 +31,13 @@ from .const import (
     LOGGER,
     OBJECT_SCAN_INTERVAL,
     READ_PORTS,
+    REMOTE_NON_COMMANDS,
     SUPPORTED_TYPES,
     TYPE_DIMMER,
     TYPE_HVAC,
+    TYPE_MACRO,
     TYPE_PSU,
+    TYPE_REMOTE,
 )
 
 type CortexConfigEntry = ConfigEntry[CortexCoordinator]
@@ -76,6 +79,30 @@ def parse_spurs(raw: Any) -> dict[int, SpurReading]:
     return spurs
 
 
+def parse_flag(raw: Any) -> bool | None:
+    """Parse a Cortex on/off property ("1", "0", "-1", "true", "false")."""
+    return {"1": True, "-1": True, "true": True, "0": False, "false": False}.get(
+        str(raw).strip().lower()
+    )
+
+
+def parse_remote_commands(obj: CortexObject | None) -> dict[int, str]:
+    """Return a remote's learned commands as {port number: description}."""
+    raw = obj.attributes.get("Port") if obj else None
+    commands: dict[int, str] = {}
+    for item in [raw] if isinstance(raw, dict) else raw or []:
+        if not isinstance(item, dict) or item.get("Type") != "In":
+            continue
+        name = str(item.get("Description") or "").strip()
+        try:
+            number = int(item["PortNumber"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if name and name not in REMOTE_NON_COMMANDS:
+            commands[number] = name
+    return dict(sorted(commands.items()))
+
+
 @dataclass(slots=True)
 class CortexObjectState:
     """Latest readings for one Cortex object."""
@@ -84,6 +111,8 @@ class CortexObjectState:
     hvac_mode: int | None = None  # HVACMode property: 0 off, 1 heat, 2 cool, 3 auto
     paint_string: str | None = None  # fallback mode source, e.g. "H 22.00"
     spurs: dict[int, SpurReading] = field(default_factory=dict)  # power supply only
+    macro_enabled: bool | None = None  # macros only
+    commands: dict[int, str] = field(default_factory=dict)  # remotes only
 
     def __eq__(self, other: object) -> bool:
         """Compare by content so always_update=False can suppress no-op updates."""
@@ -93,6 +122,8 @@ class CortexObjectState:
             and self.hvac_mode == other.hvac_mode
             and self.paint_string == other.paint_string
             and self.spurs == other.spurs
+            and self.macro_enabled == other.macro_enabled
+            and self.commands == other.commands
         )
 
 
@@ -218,6 +249,13 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         if obj.type == TYPE_PSU:
             props = await self.client.get_properties(obj.object_id)
             state.spurs = parse_spurs(props.get("Spur"))
+        if obj.type == TYPE_MACRO:
+            props = await self.client.get_properties(obj.object_id)
+            state.macro_enabled = parse_flag(props.get("MacroEnabled"))
+        if obj.type == TYPE_REMOTE:
+            state.commands = parse_remote_commands(
+                await self.client.get_object(obj.object_id)
+            )
         if obj.type == TYPE_HVAC:
             props = await self.client.get_properties(obj.object_id)
             try:
@@ -248,6 +286,17 @@ class CortexCoordinator(DataUpdateCoordinator[dict[str, CortexObjectState]]):
         await asyncio.sleep(COMMAND_SETTLE)
         await self.async_refresh_object(object_id)
         self.schedule_refresh(object_id)
+
+    @callback
+    def schedule_full_refresh(self) -> None:
+        """Re-read everything shortly, after a macro that can change anything."""
+        self.config_entry.async_create_background_task(
+            self.hass, self._refresh_later(), f"{DOMAIN}_after_macro"
+        )
+
+    async def _refresh_later(self) -> None:
+        await asyncio.sleep(CONFIRM_DELAY)
+        await self.async_request_refresh()
 
     @callback
     def _publish(self, object_id: str, state: CortexObjectState) -> None:

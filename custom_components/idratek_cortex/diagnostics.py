@@ -30,6 +30,8 @@ async def async_get_config_entry_diagnostics(
             oid: {
                 "hvac_mode": state.hvac_mode,
                 "paint_string": state.paint_string,
+                "macro_enabled": state.macro_enabled,
+                "commands": {str(p): name for p, name in state.commands.items()},
                 "spurs": {str(n): asdict(s) for n, s in state.spurs.items()},
                 "ports": {
                     str(p): {"value": r.value, "state": r.state}

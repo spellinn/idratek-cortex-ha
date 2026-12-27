@@ -20,6 +20,11 @@ Built against the Home Assistant developer documentation (Building integrations,
 | LightLevel | sensor (no unit) and Dark binary sensor | 0 (Light Level Output), 1 (Dark Output) | read only | The Light Level scale is not documented, so no unit or illuminance class is set. Dark is on when it is dark |
 | HVAC | climate | demand ports 17 (heat) and 18 (cool) | mode via the `HVACMode` property (0 Off, 1 Heat, 2 Cool, 3 Auto) | Room temp port 0, setpoint out 46 (cool 47), temporary setpoint in 31 (cool 32) |
 | IntelligentPowerSupply | switches (spur power), sensors (supply and spur current, mA), binary sensors (mains power loss, tamper, spur faults) | 0 (Tamper switch), 1 (Supply Current Output), 11 (Mains Power Loss); spurs from the `Spur` property | spur power via the `RelayState1`-`RelayState4` properties | From 2.9.0, spur switches from 2.10.0. See "Power supply" |
+| HeatZone | binary_sensor (opening): radiator valve | 2 (Set State) | read only | On means open. From 2.11.0; pushable |
+| Boiler | binary_sensor (running) | 2 (Set State) | read only | From 2.11.0; pushable |
+| AnalogueSignal | sensor | 2 (Scaled Level) | read only | From 2.11.0; pushable. Shown in °C only when the object's name contains "temperature", otherwise no unit |
+| Macro | button (start), "Enabled" switch (disabled by default) | the `MacroEnabled` property | 0 Start, 8 Enable, 9 Disable | From 2.11.0. See "Macros and infrared remotes" |
+| RemoteControlHandset | button per learned command | none | one input port per command | From 2.11.0. See "Macros and infrared remotes" |
 
 Temperatures are plain degrees Celsius (for example 22.78), not tenths. A cooling setpoint of -1000 means cooling is disabled, so only Off and Heat are offered.
 
@@ -43,6 +48,18 @@ Each Idratek Intelligent Power Supply appears as a device with:
 - The `RelayState` property names come from the Cortex program rather than its help. Cortex may answer a successful write with a reply that is not JSON, so from 2.10.1 the switch relies on reading the state back.
 
 The Cortex re-powering inputs (ports 3 to 10) are not exposed. Values are read at each poll, not pushed. Mains power loss and the fault sensors have only been seen in their normal (off) state.
+
+### Macros and infrared remotes
+
+Each **Macro** becomes a button that starts it. The API reply only says the request was accepted, so Home Assistant re-reads all objects afterwards to pick up what the macro changed. A macro that changes things later, after a wait, is picked up at a following poll.
+
+A macro that is disabled in Cortex ignores its button: Cortex accepts the request but nothing runs. To enable or disable macros from Home Assistant, turn on the macro's **Enabled** switch entity under **Configuration** on its device page.
+
+Each learned command on a **RemoteControlHandset** becomes its own button, named after the command. Cortex transmits the infrared signal, but nothing reports back, so Home Assistant cannot tell whether the equipment reacted or what state it is in. Commands added in Cortex appear after the next rescan, and removed ones become unavailable.
+
+A macro or remote can do anything you have set up in Cortex, so check what it does before adding its button to a dashboard, automation or voice assistant. Each press sends one request and is never retried.
+
+The Start, Enable and Disable ports and the command ports have been checked on a live controller by reading them. Running macros and sending infrared commands has not been tested on one.
 
 ## Examples in Home Assistant
 
@@ -233,6 +250,8 @@ Open the object and connect the output below to the `Send` port of your `HA push
 | Temperature | `<Name.Temperature Output=?>` | `Temperature Output` | Not yet tested |
 | Humidity | `<Name.Humidity Output=?>` | `Humidity Output` | Not yet tested |
 | LightLevel | `<Name.Light Level Output=?>`, `<Name.Dark Output=?0>` | the same outputs | Not yet tested |
+| HeatZone, Boiler | `<Name.Set State (Output)=?0>` | `Set State (Output)` | Not yet tested |
+| AnalogueSignal | `<Name.Scaled Level=?>` | `Scaled Level` | Not yet tested |
 | IdratekDimmer1 | see below | see below | Not working yet |
 
 Connect the state outputs shown, not the event outputs such as `On occupied` or `Trigger on door open`, which only report one direction.
@@ -295,13 +314,15 @@ All requests use HTTP Basic authentication and the `/api/v1/json/...` form of th
 - Set a port (brightness, setpoint): some Cortex builds answer the documented `POST /api/v1/json/Ports/<id>?<port>=<value>` with HTTP 405 "GET action required to query port value". The integration therefore tries, in turn: `POST /json/objects/<name>?<port description>=<value>` (the form used for on and off), the Ports form, and `POST /Objects.json/<id>?<port>=<value>`. It remembers the form that works and logs it at info level. POSTing to `/Ports/<id>/<port>` is the read form and also returns 405.
 - Set a property (HVAC mode): `POST /api/v1/json/Properties/<id>?HVACMode=<0-3>`.
 - Trigger an input port (on, off): `POST /api/v1/json/objects/<name>?<port description>=1`, with the port set form as the fallback.
+- Press a macro or remote command: a single `POST /api/v1/json/objects/<id>?<port number>=1`, with no retry or fallback, so that nothing runs twice.
 
 ## Known limitations
 
 - Instant dimmer levels are not working yet: the Cortex tag for the level gave 0 in testing. See "Instant updates from Cortex".
 - Dimmer brightness is the Cortex "On Level". Setting brightness from Home Assistant also changes the level Cortex uses the next time it turns that light on.
 - HVAC mode is read from the `HVACMode` property; if the controller does not return it, the PaintString prefix (H, C, A, O) is used instead.
-- Analogue signal, macro, heat zone and AllLight/AllHVAC objects, and fault ports, are documented in the port data but not yet implemented as platforms.
+- Radiator valves and the boiler are read only.
+- AllLight, AllHVAC, Sound, display, intercom, wall button, infrared receiver and energy meter objects, and most fault ports, are not yet implemented.
 - Climate temperature properties are defined under both the legacy and the `native_` names; the legacy names stop working in Home Assistant 2027.11.
 - Command formats follow the Cortex help; confirm each object type against your controller (see Troubleshooting).
 

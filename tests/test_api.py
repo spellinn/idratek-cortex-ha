@@ -87,3 +87,29 @@ async def test_trigger_spaces_stay_percent_encoded(client, server) -> None:
 async def test_old_port_path_is_refused_by_cortex(client, server) -> None:
     with pytest.raises(CortexApiError):
         await client._request("POST", "/json/Ports/42/31", json_body={})
+
+
+async def test_press_sends_exactly_one_request(socket_enabled, aiohttp_server) -> None:
+    seen: list[tuple[str, str]] = []
+    reply: dict = {"status": 200, "text": '{"CortexAPI":{"Code":"200","Message":"OK"}}'}
+
+    async def handler(request: web.Request) -> web.Response:
+        seen.append((request.method, request.raw_path))
+        return web.Response(status=reply["status"], text=reply["text"])
+
+    app = web.Application()
+    app.router.add_route("*", "/{tail:.*}", handler)
+    srv = await aiohttp_server(app)
+    async with ClientSession() as session:
+        cortex = CortexClient(session, "127.0.0.1", srv.port, "ha", "pw")
+        await cortex.press("404", 8)
+        assert seen == [("POST", "/api/v1/json/objects/404?8=1")]
+
+        # An unreadable 2xx reply counts as sent, so nobody presses twice.
+        reply["text"] = "<CortexAPI></CortexAPI>"
+        await cortex.press("404", 8)
+
+        reply.update(status=404, text="<CortexAPI><Code>404</Code></CortexAPI>")
+        with pytest.raises(CortexApiError):
+            await cortex.press("404", 999)
+        assert len(seen) == 3  # no fallback or retry

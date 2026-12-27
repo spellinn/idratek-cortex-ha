@@ -25,7 +25,23 @@ OBJECTS = {
     "113": CortexObject("113", "Kitchen LightLevel", "LightLevel", "Kitchen", {}),
     "266": CortexObject("266", "Front bedroom Door", "Door", "Front bedroom", {}),
     "53": CortexObject("53", "Power Supply", "IntelligentPowerSupply", "45HVC", {}),
+    "156": CortexObject("156", "Lounge radiator valves", "HeatZone", "Snug", {}),
+    "122": CortexObject("122", "Boiler", "Boiler", "Lower ground", {}),
+    "168": CortexObject("168", "DN1 Temperature", "AnalogueSignal", "Back bedroom", {}),
+    "155": CortexObject("155", "Macro: Lower screen", "Macro", "Snug", {}),
+    "404": CortexObject("404", "Amplifier", "RemoteControlHandset", "Snug", {}),
 }
+# Ports of a remote as GET /Objects.json/<id> returns them.
+REMOTE_PORTS = [
+    {"PortNumber": str(number), "Type": kind, "Description": name}
+    for number, kind, name in (
+        (3, "In", "On"),
+        (8, "In", "Volume up"),
+        (90, "ValueOut", "Icon off time"),
+        (1000, "In", "Learn Handset"),
+        (1001, "In", "Stop Learning"),
+    )
+]
 SPURS = [
     {"SpurNumber": str(n), "Current": current, "RequestedRelayState": "1",
      "CurrentFault": "0", "BusFault": "0"}
@@ -53,6 +69,9 @@ PORTS = {
     ("53", 0): PortReading(0.0, False),
     ("53", 1): PortReading(429.0, False),
     ("53", 11): PortReading(100.0, False),  # as seen live: Value 100, State false
+    ("156", 2): PortReading(100.0, True),
+    ("122", 2): PortReading(0.0, False),
+    ("168", 2): PortReading(26.4159, False),
 }
 
 
@@ -93,10 +112,22 @@ def mock_client(ports) -> Generator[AsyncMock]:
         client.get_properties.return_value = {"IDNumber": "42", "HVACMode": "1"}
         # The power supply has its own properties; others use return_value above.
         client.get_properties.side_effect = lambda oid: (
-            {"IDNumber": "53", "Spur": [dict(s) for s in SPURS]} if oid == "53" else DEFAULT
+            {"IDNumber": "53", "Spur": [dict(s) for s in SPURS]}
+            if oid == "53"
+            else {"IDNumber": "155", "MacroEnabled": "1"}
+            if oid == "155"
+            else DEFAULT
         )
         client.get_object.return_value = CortexObject(
             "42", "Front Bedroom Radiator", "HVAC", None, {"PaintString": "H 22.00"}
+        )
+        client.get_object.side_effect = lambda oid: (
+            CortexObject(
+                "404", "Amplifier", "RemoteControlHandset", None,
+                {"Port": [dict(p) for p in REMOTE_PORTS]},
+            )
+            if oid == "404"
+            else DEFAULT
         )
         yield client
 
